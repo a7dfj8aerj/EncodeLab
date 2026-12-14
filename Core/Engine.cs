@@ -1,0 +1,158 @@
+using System.Diagnostics;
+using System.Globalization;
+using System.Text;
+using System.Text.Json;
+using System.Text.RegularExpressions;
+
+namespace EncodeLab.Core;
+
+public record Source(string Path, double Seconds, string Codec, int Width, int Height,
+                     string PixelFormat, string Rate, string Transfer, int Audio, int Subs,long? Frames=null,HdrTags? Tags=null,bool Verified=false,MediaDetails? Info=null)
+{
+    public bool Hdr => Transfer is "smpte2084" or "arib-std-b67" || Tags?.Dynamic==true || Tags?.Master!=null || Tags?.Light!=null;
+    public bool HdrReady=>Verified && (Transfer is "smpte2084" or "arib-std-b67") && PixelFormat=="yuv420p10le" && Tags?.Supported==true;
+    public bool CanMeasure => !Hdr && PixelFormat is "yuv420p" or "yuv420p10le";
+}
+public record Profile(string Encoder, string Preset, int Crf,string Extra="");
+public record Clip(int Start, int Length);
+public record Quality(double? Vmaf, double Ssim, double Psnr,double? P1=null,double? P5=null);
+public record Tools(string FFmpeg, string FFprobe, string[] Encoders, bool Vmaf);
+
+public static class Engine
+{
+    static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
+    public static string[] ProbeArgs(string path) =>
+        ["-v","error","-show_streams","-show_format","-of","json",path];
+    public static Source Parse(string path,string json)
+    {
+        using var data = JsonDocument.Parse(json);
+        var root = data.RootElement;
+        var streams = root.GetProperty("streams").EnumerateArray().ToArray();
+        static string Field(JsonElement el, string key) => el.TryGetProperty(key,out var v) ? v.ToString() : "—";
+        int Count(string type) => streams.Count(x => Field(x,"codec_type")==type);
+        var video = streams.FirstOrDefault(x => Field(x,"codec_type")=="video" &&
+            (!x.TryGetProperty("disposition",out var d) || Field(d,"attached_pic")!="1"));
+        if(video.ValueKind==JsonValueKind.Undefined) throw new InvalidDataException("NoVideo");
+        string V(string key) => Field(video,key);
+        double.TryParse(Field(root.GetProperty("format"),"duration"),NumberStyles.Float,Inv,out var duration);
+        return new(path, double.IsFinite(duration) && duration>0 ? duration : 0, V("codec_name"),
+            video.GetProperty("width").GetInt32(),video.GetProperty("height").GetInt32(),
+            V("pix_fmt"),V("avg_frame_rate"),V("color_transfer"),Count("audio"),Count("subtitle"),
+            long.TryParse(V("nb_frames"),out long frames)&&frames>0 ? frames : null,HdrTags.Read(video),false,MediaDetails.Read(video,root.GetProperty("format"),streams));
+    }
+
+    public static string[] EncodeArgs(Source input,Profile profile,Clip? clip,string output)
+    {
+        List<string> args = ["-hide_banner","-nostdin","-n","-loglevel","warning","-progress","pipe:1","-nostats"];
+        if(clip!=null) args.AddRange(["-ss",clip.Start.ToString(Inv)]);
+        args.AddRange(["-i",input.Path,"-map","0:V:0"]);
+        if(clip!=null) args.AddRange(["-t",clip.Length.ToString(Inv),"-map_chapters","-1"]);
+        else args.AddRange(["-map","0:a?","-map","0:s?","-map","0:t?","-c:a","copy","-c:s","copy","-c:t","copy","-map_chapters","0"]);
+        args.AddRange(Spec.Arguments(profile));
+        args.AddRange(HdrTags.Args(input,profile));
+        args.AddRange(["-fps_mode","passthrough","-f","matroska",output]);
+        return args.ToArray();
+    }
+
+    public static string Command(string exe,IEnumerable<string> args) =>
+        string.Join(" ",args.Prepend(exe).Select(x=>"\""+x+"\""));
+
+    public static async Task<string> Run(string exe,string[] args, CancellationToken token,
+        IProgress<string>? log=null, Action<string>? progress=null,string? folder=null)
+    {
+        token.ThrowIfCancellationRequested();
+        log?.Report(Command(exe,args));
+        var info = new ProcessStartInfo(exe) {UseShellExecute=false,CreateNoWindow=true,
+            RedirectStandardError=true,RedirectStandardOutput=true,
+            StandardOutputEncoding=Encoding.UTF8,StandardErrorEncoding=Encoding.UTF8};
+        if(folder!=null)info.WorkingDirectory=folder;
+        foreach(var a in args) info.ArgumentList.Add(a);
+        using var child = Process.Start(info) ?? throw new InvalidOperationException();
+        using var stop = token.Register(() => {
+            try { if(!child.HasExited) child.Kill(true); }
+            catch(Exception e) when(e is InvalidOperationException or System.ComponentModel.Win32Exception) { }
+        });
+        async Task<string> Drain(StreamReader reader,Action<string>? callback)
+        {
+            var buffer = new StringBuilder();
+            while(await reader.ReadLineAsync().ConfigureAwait(false) is {} line)
+            {
+                callback?.Invoke(line);
+                if(callback==null) buffer.AppendLine(line);
+                if(buffer.Length>4000000) buffer.Remove(0,1000000);
+            }
+            return buffer.ToString();
+        }
+        var err=Drain(child.StandardError,null);
+        var stdout=Drain(child.StandardOutput,progress);
+        await Task.WhenAll(child.WaitForExitAsync(),stdout,err).ConfigureAwait(false);
+        token.ThrowIfCancellationRequested();
+        if(err.Result.Length>0) log?.Report(err.Result.Length>5000 ? err.Result[^5000..] : err.Result);
+        if(child.ExitCode!=0) throw new IOException(Path.GetFileName(exe)+" ("+child.ExitCode+") "+err.Result.Trim());
+        return args.Contains("-show_streams") || args.Contains("-show_frames") ? stdout.Result : stdout.Result+err.Result;
+    }
+
+    public static async Task<Tools> Inspect(string ff,string probe,CancellationToken token)
+    {
+        await Run(probe,["-version"],token);
+        var codecs=await Run(ff,["-hide_banner","-encoders"],token);
+        var filters=await Run(ff,["-hide_banner","-filters"],token);
+        return new(ff,probe,Spec.Discover(codecs),
+            Regex.IsMatch(filters,@"\blibvmaf\b"));
+    }
+
+    public static async Task Encode(Tools tools,Source src,Profile profile,Clip? clip,string target,
+        CancellationToken token,IProgress<string>? log=null,Telemetry? telemetry=null)
+    {
+        if(File.Exists(target) || Path.GetFullPath(target).Equals(Path.GetFullPath(src.Path),StringComparison.OrdinalIgnoreCase))
+            throw new IOException("Exists");
+        var partial=Path.Combine(Path.GetDirectoryName(Path.GetFullPath(target))!,Guid.NewGuid()+".partial.mkv");
+        try
+        {
+            await Run(tools.FFmpeg,EncodeArgs(src,profile,clip,partial),token,log,
+                telemetry==null ? null : telemetry.Accept);
+            token.ThrowIfCancellationRequested();
+            if(new FileInfo(partial).Length==0) throw new InvalidDataException("Empty");
+            if(src.Hdr)HdrTags.Verify(src,await HdrTags.Probe(tools,partial,token,log));
+            token.ThrowIfCancellationRequested();
+            File.Move(partial,target,false);
+        }
+        finally { File.Delete(partial); }
+    }
+
+    // Compare the decoded frames in display order. A common synthetic timebase
+    // prevents the Matroska millisecond rounding from shifting matches.
+    public static async Task<Quality> Score(Tools tools,Source src,Clip clip,string sample,
+        CancellationToken token,IProgress<string>? log=null,QualityProgress? progress=null)
+    {
+        if(!src.CanMeasure) throw new InvalidDataException("Unsupported");
+        string[] names=tools.Vmaf ? ["ssim","psnr","libvmaf"] : ["ssim","psnr"];
+        string Split(string stream,string key) =>
+            $"[{stream}:V:0]settb=1/25,setpts=N,split={names.Length}"+
+            string.Concat(names.Select(n=>"["+key+n+"]"));
+        var graph=Split("0","a")+";"+Split("1","b")+";"+
+            string.Join(";",names.Select(n=>$"[a{n}][b{n}]{n}=shortest=1"+(n=="libvmaf"?":log_fmt=json:log_path=scores.json":"")+$"[{n}]"));
+        List<string> args=["-hide_banner","-nostdin","-nostats","-i",sample,"-ss",clip.Start.ToString(Inv),
+            "-t",clip.Length.ToString(Inv),"-i",src.Path,"-filter_complex",graph];
+        if(progress!=null)args.InsertRange(1,["-progress","pipe:1"]);
+        foreach(string n in names) args.AddRange(["-map","["+n+"]"]);
+        args.AddRange(["-f","null","-"]);
+        string result;
+        (double? P1,double? P5) tail=(null,null);
+        var dir=tools.Vmaf?Directory.CreateTempSubdirectory("EncodeLab-score-"):null;
+        try{
+            result=await Run(tools.FFmpeg,args.ToArray(),token,log,progress==null?null:progress.Accept,folder:dir?.FullName).ConfigureAwait(false);
+            if(dir!=null){
+                try{tail=await Insights.ReadTail(Path.Combine(dir.FullName,"scores.json"),token).ConfigureAwait(false);}
+                catch(Exception ex) when(ex is IOException or JsonException){log?.Report(ex.Message);}
+            }
+        }finally{dir?.Delete(true);}
+        double Read(string label)
+        {
+            var match=Regex.Match(result,Regex.Escape(label)+@"\s*(inf|[0-9.]+)");
+            if(!match.Success) throw new InvalidDataException("Metric");
+            return match.Groups[1].Value=="inf" ? double.PositiveInfinity : double.Parse(match.Groups[1].Value,Inv);
+        }
+        return new(tools.Vmaf ? Read("VMAF score:") : null,Read("All:"),Read("average:"),tail.P1,tail.P5);
+    }
+}

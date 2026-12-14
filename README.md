@@ -1,1 +1,140 @@
-# EncodeLab
+# EncodeLab 0.5.3 · Windows x64 preview
+
+Extract the ZIP to a writable folder and run **EncodeLab.exe**. The unsigned Windows build includes the .NET 10 desktop runtime. To upgrade, close both versions, copy your **Settings** folder into the newly extracted folder before launching, and leave existing sample files in place. Copy your own Tools folder if you used one. Keep your previous application folder until you have checked the new version.
+
+## 0.5.3 · Benchmark results
+
+- Open **Encoder details → Benchmark…** and run a test. The report adds one row per completed timed run. Click a column header to sort by run, display, time, FPS, real-time speed or size. Click again to reverse the order.
+- The highlighted summary stays above the table when you scroll. Each metric has its own median. Basic vs Details shows separate medians and the percentage change in median elapsed time relative to Basic. Positive means Details took longer. The warm-up is excluded.
+- **Copy report** copies the current sort order as tab-separated text with settings, the full FFmpeg path and available summaries. Use Ctrl+C on selected rows for just those rows. The full report includes local paths. Check them before sharing.
+- On narrow screens, the report fills the pane. Uncheck **Show report** for the full encoder list. Check it again to restore the results. A new test replaces the report. A cancelled test retains finished rows without a final median.
+
+## 0.5.2 · Live quality analysis
+
+- At **Measuring quality…**, Frames starts again at zero. The denominator comes from the completed sample encode. The number advances as the FFmpeg scoring pass reports processed frames. The display refreshes every half second. Very short analyses may finish before the first refresh.
+- **Elapsed** continues from the start of the sample job. **Analysis time** measures the current quality pass. Sample history **Time (s)** still measures encoding alone. The batch timer includes both stages.
+- During scoring, **×** shows the average equivalent seconds of video analyzed per second of wall time. It uses frame progress and clip duration, so the internal 25 Hz metric comparison timeline cannot skew the multiplier on 30 or 60 fps footage. This is an approximation for variable frame rates. A dash appears until enough data arrives. Match quality and on-demand frame graphs also report scoring progress.
+- For a scored sample the batch bar allocates half its progress to encoding and half to measuring quality. The split represents stages of work. Their actual durations can differ. Encode-only jobs retain their full progress range.
+
+## 0.5.1 · MediaInfo
+
+Open a video, then click **Open in MediaInfo**. Both the GUI and the command-line edition can be named MediaInfo.exe. Select your trusted executable once. You can reuse the path saved by version 0.5.0.
+
+- The GUI edition opens its own viewer.
+- With the command-line edition, EncodeLab displays a separate report window. Read, select or copy the report after MediaInfo finishes. Closing a pending report cancels the request.
+- To switch editions, right-click **Open in MediaInfo** and choose **Select MediaInfo.exe**. Shift+click also opens the file picker. Cancelling keeps the previous choice.
+
+## 0.5.0 · Comparing samples
+
+- Drop a video onto the window. On first use, select ffmpeg.exe with ffprobe.exe beside it. After validation EncodeLab opens the dropped video. Cancelling leaves the current source unchanged.
+- Widen the window for additional source metadata where available. **Open in MediaInfo** opens the current source using your selected MediaInfo edition. If needed, choose your trusted MediaInfo.exe once. EncodeLab remembers the location.
+- In **Sample history**, use Ctrl+click to select individual rows or Shift+click for a range. **Save as text** exports the selected rows or all rows matching the filter in the displayed sort order, with headers and full paths. The UTF-8 text file uses tab separators. Check the paths before sharing it.
+- Use **Auto-adjust columns** to fit headers and visible results. FFmpeg paths stay compact. Turn it off to resize columns manually. The app remembers manual widths.
+- VMAF Mean, P1 and P5 replace the previous quality-to-size ratio. VMAF requires an FFmpeg build with libvmaf. New tests calculate both percentiles during scoring. Existing history still loads and shows a dash for missing values. Run a new sample to populate them.
+- P1 and P5 are lower cutoffs at the first and fifth percentiles of sorted frame scores. A P5 of 86 means roughly 5% of frames scored 86 or less. Ties and short clips affect this interpretation. The average of those low frames can be lower. Use the timeline to inspect where the dips occur.
+- Try Mean 95, P5 90 or P1 85 as starting thresholds. Choose one metric at a time and check the actual picture. The right target depends on the footage and viewing conditions.
+
+## Encoder details
+
+The encoder inventory now wraps across the full available width. A GPU check opens a diagnostic report beside the list. A benchmark shows its table alongside the list when space allows. Uncheck **Show report** for a full-width list and check it again to restore the results. Selecting another FFmpeg build clears the previous report.
+
+## First comparison
+
+1. Select your trusted ffmpeg.exe. Place ffprobe.exe beside it. Both are external tools. FFmpeg builds with libvmaf enable VMAF, and SSIM and PSNR are available with the corresponding filters. Open a progressive SDR video and review the proposed sample timestamps.
+2. Select **libsvtav1** and open **Speed preset**. Choose the active preset in the left column with the round buttons. Check multiple batch presets on the right without closing the menu. Select **Done**. For example, choose 4 as active, check 3, 4 and 5, and enter 24, 27 and 30 in the batch quality field. This creates nine encodes per clip. If a build explicitly maps SVT presets 12 or 13 to another speed, EncodeLab hides those aliases during discovery.
+3. **Test current** uses the active preset and top quality field on all listed clips. **Run batch** uses the checked presets and the lower quality list. **Start encode** applies the active settings to the entire source. Other encoders retain comma-separated batch presets. FFV1 and ProRes hide settings that do not apply.
+4. Choose one job for comparable timings. Up to four concurrent jobs can share the machine. Limit each batch to 120 clip encodes. Samples are kept in a new directory beside the output. A custom output name stays fixed until you click **Auto name** or change sources.
+5. Select a history row, choose the metric and enter a minimum in the metric's original units, such as 95 for VMAF. **Recommend** selects the weakest clip of the smallest complete setting that meets the minimum on every clip of that run. Ties favor faster encodes. Click **Apply selected** to copy the settings. Check the source and active FFmpeg build before encoding.
+
+## Tools
+
+### Profiles & options
+
+Enter a name, then select **Save as** to store the active encoder, preset, quality, batch selections and advanced options. Loading requires a compatible selected build. Changing the encoder clears its advanced options. Profiles do not store the source or destination.
+
+The options field takes semicolon-separated key=value pairs. Examples include `g=250; tune=film` for libx264 and `pix_fmt=yuv420p10le; g=161` for compatible libsvtav1 builds. Review the accepted options displayed below the field. Only selected video options and selected native codec keys are supported. Encoder help refines ranges where available. Driver, codec and input constraints can still cause errors. Check the Activity log.
+
+### Queue
+
+Use **Add to queue** after setting up each full video. Open another source to add another job. Reorder jobs with the arrow buttons. **Start queue** runs the list sequentially using the saved FFmpeg paths. Completed jobs leave the queue. A changed source, existing output or failed encode stops the queue. Correct or remove the blocked job before restarting. Cancellation discards the current partial output and leaves unfinished jobs pending. Queue and profiles persist in Settings/workspace.json. Only load trusted settings and executable paths.
+
+### Match quality
+
+1. Select an encoder, active preset and FFmpeg build. Use the lower quality field to bound the search, for example 20, 35. Select **Add candidate** in Match quality.
+2. Repeat with a different encoder, preset or build. For an RTX 5080, try libsvtav1 preset 4 and av1_nvenc preset p5 if both are available. Each candidate holds its own settings and build.
+3. Select the desired scoring build last. All candidates use that build for measurement, the same open source and the same displayed clips. Select the metric, enter the absolute minimum and click **Compare**. For VMAF the scoring build needs libvmaf.
+4. The app searches integer quality levels between the lowest and highest batch values. It assumes increasing quality-control numbers reduce scores, which can have exceptions. It reports the closest tested setting at or above the floor on every clip. If no tested setting qualifies, expand the range toward higher quality. A result outside the displayed tolerance is explicitly flagged. Compare minimum, average, combined sample size and combined encode time. Search and scoring times are excluded. Trials remain in sample history. Up to 10 candidates and 12 clips are supported. Disk use can be substantial.
+
+### Quality graph
+
+In **Sample history**, select the rows to compare. Open **Quality graph**, choose a mode and metric, then click **Plot selected**.
+
+- **Quality over time** overlays VMAF, SSIM or PSNR for selected samples. Move the pointer across the plot to see each score in the legend. Matching clips use source timestamps. Different sources or intervals trigger a warning and use time relative to each clip start. The active FFmpeg build reads the source and sample files again to measure frames. Logs are temporary.
+- **Quality vs Size** uses stored results. Select one row to include all filtered results for that source path, start and duration. Select several rows from the same clip to compare just those rows. Each curve groups matching encoder, preset, options and builds. Hover over a point to inspect its setting, score, size and encoding time. Missing and nonfinite scores are omitted.
+- **Quality vs Bitrate** uses the same results with estimated kilobits per second calculated from sample bytes and clip duration. Sample size includes MKV overhead.
+- The gold ring marks the smallest sample meeting the chosen floor on this clip. **Recommend** checks every planned clip in the chosen run. A gold diamond estimates where increasing file size gives diminishing quality gains. This requires at least four distinct quality settings with increasing size and quality and a clear bend. Try CRF 21, 24, 27, 30 and 33 on a single preset. A straight or sparse curve can have no marker.
+
+### HDR### HDR
+
+The supported path is 10-bit 4:2:0 BT.2020 non-constant-luminance PQ or HLG through **libx265**. Leave advanced options empty. Source and temporary output undergo stream checks and an initial 24-packet frame inspection. EncodeLab checks transfer, primaries, matrix, range, pixel format, dimensions and detected mastering display and content light values before renaming the output. If those checks fail, the temporary output is discarded. Hover over the source name to see the tags.
+
+This check samples the beginning of the stream. It cannot verify every frame or infer missing or incorrect tags. Detected Dolby Vision, HDR10+ and other dynamic HDR are blocked. Do not use this build for dynamic HDR, HDR tone mapping or HDR quality scoring. Keep original media.
+
+### Diagnostics
+
+**Encoder details → Check GPU presets** tries short synthetic jobs on detected NVENC, QSV and AMF encoders. It tests each speed and the quality endpoints at the default speed, stopping each codec at its first error. Check the log for driver messages.
+
+### Configurable benchmark
+
+Open **Encoder details → Benchmark…**. Select an encoder available in the active FFmpeg build, then choose its speed preset and quality. **Use current settings** imports the active encoding settings, including advanced options, when an SDR source is open. Changes in the benchmark dialog leave the main encode settings intact.
+
+- **Test pattern** uses a temporary generated clip, from 360p to 2160p at 24, 25, 30, 50 or 60 fps. Creating the input requires FFmpeg's testsrc2 source and libx264, FFV1 or MPEG-4. Preparation time is excluded. Higher resolutions, frame rates and long clips can use considerable temporary storage.
+- **Open video clip** appears when you have an SDR file open. Choose the start and length in whole seconds. The benchmark uses the original resolution and frame timing and encodes only video.
+- Set the length to 1–60 seconds and choose 1–10 repeats. **Encoding speed** performs one excluded warm-up and one timed encode per repeat. **Basic vs Details** performs a warm-up followed by paired runs for each repeat, reversing order between pairs. The original Details setting is restored afterward.
+- The report shows elapsed seconds, frames per second, real-time factor, output size and medians. The factor equals media duration divided by elapsed time. A 12-second clip encoded in 6 seconds is 2.00×. For source clips the warm-up output duration is read with FFprobe when available. Timings include FFmpeg startup, decoding and writing the temporary output. Keep source, duration, resolution and frame rate identical when comparing encoders. Results also appear in the activity log. Temporary media are removed after the run.
+
+## Progress and history
+
+- Sample history, Activity log and Encoder details grow with the available window height. The toolbar and output controls stay in place. On short displays scroll the middle area to reach the table. Turn off **Auto-adjust columns** to resize columns by dragging a header divider. Hover over a shortened filename or path to see it in full.
+- During an encode, the footer shows actual FFmpeg output frames and elapsed time. For full encodes a total is shown only when ffprobe provides a positive video stream frame count. Samples show the current count. Unknown durations show processed media time. No extra frame-counting pass is used.
+- The footer displays the current FFmpeg speed multiplier when available. It can differ from the end-to-end benchmark factor, particularly on short jobs. Check **Details** during encoding to display available FPS, estimated time left for this encode, bitrate and current output size. Estimates can fluctuate. FFmpeg may report zero or omit fields until it produces output. A 500 ms UI timer reads the latest complete record per job. Scoring reads FFmpeg progress from the same process that calculates the metrics. No additional video pass is required.
+- The batch clock includes scoring. The per-job clock continues until scoring ends. Each active job has a separate line. The last job and batch elapsed times remain after completion or cancellation until the next operation.
+
+**Video Compare** opens a matching temporary FFV1 reference alongside the selected sample. Choose your trusted video-compare.exe when prompted. This needs FFV1 support and sufficient temporary space. Close the viewer to return to EncodeLab.
+
+## Interpreting results
+
+- A quick scan checks up to seven short windows using low-resolution brightness, edge detail and frame differences. It favors typical content and may add challenging motion or detail. It avoids likely black or featureless scenes, but cannot recognize every intro, credit sequence or title card. Short sources use the available footage or a midpoint clip. Unknown durations require manual timing.
+- Compare scores on the same footage using a consistent scoring build. Check size after deciding what quality you need. The recommendation uses the selected absolute quality threshold, total size and elapsed time.
+- Scoring uses FFmpeg SSIM, PSNR and optional libvmaf. The default VMAF model is used. A dash means no score. Source scoring is limited to yuv420p / yuv420p10le SDR. ProRes scoring is disabled. Matching by decoded frame order assumes aligned progressive footage. Inspect VFR, interlaced, color-converted or anamorphic sources carefully. Sample quality cannot guarantee full-file quality.
+- The full MKV uses the first regular video stream, copied audio, subtitles, chapters and attachments where supported. Incompatible streams can cause failure. See the HDR restrictions above. Keep your originals.
+- NVENC, Intel QSV and AMD AMF profiles depend on FFmpeg, hardware and drivers. A brief synthetic check runs before a hardware job. Source-specific restrictions can still cause a failure. Unsupported encoders are listed separately. Some option ranges are conservative and build-specific.
+- Sample history is local in Settings/history.jsonl. Preferences are in Settings/preferences.json. Filtering accepts space-separated keywords. Clear history removes all records after confirmation, leaving video files intact. Files in EncodeLab-* directories beside the output are retained for inspection. Existing media files are never replaced.
+- The log, settings and history can contain private paths. Redact them before sharing. To add a language copy Languages/en-US.json, edit locale, language and translated string values, then restart. Missing translations fall back to embedded English. The theme selector supports System, Light and Dark.
+
+## Build and tests
+
+Use the .NET 10 SDK in the source folder.
+
+    dotnet publish Desktop -c Release -r win-x64 --self-contained true -o dist
+    dotnet run --project Tests -- ffmpeg ffprobe
+
+To test report capture, append --mediainfo followed by the full path to the MediaInfo CLI executable. For PE detection append --gui-image followed by the path to the published EncodeLab.exe.
+
+Use --live-score with a libvmaf build to exercise live scoring on a generated 15-second clip. The integration check expects at least two intermediate feedback records and requires a sufficiently long processing time.
+
+For range probes, append --ranges after ffprobe. Tests require a recent FFmpeg with lavfi, libx264, 10-bit libx265, SSIM and PSNR. They use generated test frames and silent audio. They exercise each detected software profile. The GitHub Actions workflow builds on Windows and checks that the main window opens and closes, then runs --check-layout to exercise themes, resizing and preset controls. It runs only after you place the source in your repository and trigger it.
+
+## Windows acceptance checklist
+
+- In the benchmark report, check narrow and wide views at different DPI settings. Sort numeric columns and copy a report into a spreadsheet. Compare Basic and Details, hide and restore the report, cancel a test and switch to GPU diagnostics.
+
+- Run a scored 15-second test, then try two simultaneous jobs. Verify independent measurement counters, advancing elapsed time, the speed multiplier, cancellation and the encode-only time saved to history.
+
+- Test dropping a file before FFmpeg setup, cancellation, invalid tools and successful selection. Open the source in MediaInfo and verify the saved path after restart.
+- Check narrow and maximized windows at different display scales. Inspect the source line, SVT-AV1 menu, sorting arrows, long paths and width persistence.
+- Compare several rows on the timeline, then select one interval and plot size and bitrate. Check mixed-clip warnings, threshold markers and both text export options.
+
+- Start on Windows 10 and 11, switch all three themes and check text contrast, progress, grid, log and dialogs. Reopen to check settings and history.
+- Try a small SDR file with one sample first. Compare two presets and two quality values. Verify recommendation, cancellation, names and manual overrides. Open Video Compare and check the matching segment.
+- Validate hardware modes on matching devices. For expanded progress, alternate repeated identical encodes with basic and expanded telemetry. The Details checkbox defaults to off. Check throughput and elapsed time on your hardware before enabling it routinely. Windows performance has not been measured.

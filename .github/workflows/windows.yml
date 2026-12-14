@@ -1,0 +1,46 @@
+name: Windows desktop
+on: [push, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  win64:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Build portable application
+        run: dotnet publish Desktop -c Release -r win-x64 --self-contained true -o dist
+      - name: Check the main window and package
+        shell: pwsh
+        run: |
+          Copy-Item Tools dist -Recurse
+          Copy-Item README.md dist
+          Copy-Item Verification.md dist
+          Copy-Item EncodeLab-TODO.md dist
+          $process = Start-Process .\dist\EncodeLab.exe -PassThru
+          try {
+            for ($i=0; $i -lt 60; $i++) {
+              Start-Sleep -Milliseconds 500
+              $process.Refresh()
+              if ($process.HasExited) { throw "Exited at startup" }
+              if ($process.MainWindowTitle -like 'EncodeLab*' -and $process.Responding) { break }
+            }
+            if ($i -ge 60) { throw "No responsive EncodeLab window" }
+            $null = $process.CloseMainWindow()
+            if (-not $process.WaitForExit(10000) -or $process.ExitCode -ne 0) { throw "Exit failed" }
+          } finally {
+            if (-not $process.HasExited) { $process.Kill() }
+          }
+          $test = Start-Process .\dist\EncodeLab.exe -ArgumentList '--check-layout' -PassThru
+          if (-not $test.WaitForExit(60000)) { $test.Kill(); throw "Layout test timed out" }
+          if ($test.ExitCode -ne 0) {
+            if (Test-Path dist/layout-error.log) { Get-Content dist/layout-error.log }
+            throw "Layout test failed"
+          }
+          Compress-Archive -Path dist\* -DestinationPath EncodeLab-win-x64.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: EncodeLab-Windows
+          path: EncodeLab-win-x64.zip

@@ -1,0 +1,308 @@
+using EncodeLab.Core;
+using static EncodeLab.Core.Engine;
+
+static void Check(bool ok,string label) {
+    if(!ok) throw new Exception(label);
+    Console.WriteLine("PASS "+label);
+}
+var ct=CancellationToken.None;
+var tool=await Inspect(args.ElementAtOrDefault(0)??"ffmpeg",args.ElementAtOrDefault(1)??"ffprobe",ct);
+if(args.Contains("--ranges")){await Ranges.Run(tool);return;}
+Console.WriteLine(string.Join(" ",tool.Encoders)+" / VMAF "+tool.Vmaf);
+var dir=Directory.CreateTempSubdirectory("EncodeLab-");
+try {
+    var src=Path.Combine(dir.FullName,"Ders [çalışma] & 1.mkv");
+    await Run(tool.FFmpeg,["-loglevel","error","-f","lavfi","-i","testsrc2=size=320x180:rate=25:duration=4",
+        "-f","lavfi","-i","anullsrc=r=48000:cl=stereo","-t","4","-c:v","libx264","-c:a","flac",src],ct);
+    async Task<Source> Probe(string p)=>Parse(p,await Run(tool.FFprobe,ProbeArgs(p),ct));
+    var info=await Probe(src);
+    Check(info.Width==320 && info.Audio==1 && info.Seconds>=4 && info.CanMeasure,"source with Unicode path");
+    Check(MediaInspector.IsConsole(typeof(MediaInspector).Assembly.Location),"Recognize a console PE image");
+    if(Array.IndexOf(args,"--gui-image") is int gui && gui>=0)
+        Check(!MediaInspector.IsConsole(args[gui+1]),"Recognize a Windows GUI executable");
+    try{MediaInspector.IsConsole(src);Check(false,"Reject invalid executable");}
+    catch(BadImageFormatException){Check(true,"Reject invalid executable");}
+    if(Array.IndexOf(args,"--mediainfo") is int mi && mi>=0){
+        string inspector=Path.GetFullPath(args[mi+1]);
+        var report=await MediaInspector.Report(inspector,src,ct);
+        Check(report.Contains(Path.GetFileName(src))&&report.Contains("Matroska")&&report.Contains("FLAC"),
+            "MediaInfo CLI report from a Unicode source with spaces, brackets and ampersand");
+        var duplicate=await MediaInspector.Report(inspector,src,ct);
+        Check(report==duplicate,"MediaInfo report available after process exit and second launch");
+        try{
+            await MediaInspector.Report(inspector,src,new CancellationToken(true));
+            Check(false,"Cancel report");
+        }catch(OperationCanceledException){Check(true,"Cancel report");}
+    }
+    var fake=info with {Seconds=12,Frames=300};
+    var feed=new Telemetry(fake,null);
+    foreach(string value in new[]{"frame= 75","fps= 25.05","speed=1.5x","total_size= 2048","bitrate=  321.3kbits/s","out_time_us=3000000"})feed.Accept(value);
+    Check(feed.Latest==null,"no partial snapshot");
+    feed.Accept("progress=continue");
+    Check(feed.TotalFrames==300 && feed.Latest is {Frame:75,Fps:25.05,Speed:1.5,Fraction:.25,Kbps:321.3,Bytes:2048}
+        && feed.Latest.Remaining(12)==6,"coherent snapshot, metadata total and ETA");
+    foreach(string value in new[]{"frame=76","fps=0.00","out_time_us=N/A","speed=N/A","progress=continue"})feed.Accept(value);
+    Check(feed.Latest is {Frame:76,Fps:null,Speed:null,Fraction:null,Kbps:null,Bytes:null},"missing and stale values");
+    var unknown=new Telemetry(info with { Seconds=0 },null);
+    unknown.Accept("frame=15");unknown.Accept("out_time_us=600000");unknown.Accept("progress=continue");
+    Check(unknown.Latest is {Frame:15,Fraction:null,MediaSeconds:0.6},"unknown duration");
+    Check(new Telemetry(fake,new Clip(10,15)).Duration==2,"clip truncated by source end");
+    var progress60=new QualityProgress(2,120);
+    Check(progress60.Latest==null,"quality pass starts without encoding values");
+    foreach(var value in new[]{"frame=30","out_time_us=1200000","speed=84x","progress=continue"})progress60.Accept(value);
+    var snap=progress60.Latest!;
+    Check(snap is {Frame:30,MediaSeconds:0.5,Fraction:.25,Speed:>0} && snap.Speed!=84,"60 fps quality speed uses actual clip duration");
+    double then=progress60.Elapsed;
+    await Task.Delay(30);
+    Check(progress60.Elapsed>then && progress60.Latest!.Speed<snap.Speed,"quality clock and rate update between FFmpeg reports");
+    progress60.Stop();
+    double stopped=progress60.Elapsed;
+    Check(progress60.Elapsed==stopped,"quality clock stops cleanly");
+    var absent=new QualityProgress(2);
+    absent.Accept("frame=14");absent.Accept("progress=continue");
+    Check(absent.Latest is {Frame:14,Fraction:null,Speed:null},"missing total avoids synthetic speed");
+    Check(QualityProgress.JobFraction(true,.8,null)==.4 && QualityProgress.JobFraction(true,.99,0)==.5 &&
+          QualityProgress.JobFraction(true,1,.4)==.7 && QualityProgress.JobFraction(false,.8,null)==.8,"two-stage and encode-only progress");
+    var initial=File.ReadAllBytes(src);
+    var preset=new Profile("libx264","fast",25);
+    try {await Encode(tool,info,preset,null,src,ct); throw new Exception("overwrite");}
+    catch(IOException){Check(initial.SequenceEqual(File.ReadAllBytes(src)),"no overwrite");}
+    var full=Path.Combine(dir.FullName,"full.mkv");
+    var fullStats=new Telemetry(info,null);
+    await Encode(tool,info,preset,null,full,ct,telemetry:fullStats);
+    Check(fullStats.Latest is {Frame:100,End:true,Bytes:>0,MediaSeconds:>3.5},"full FFmpeg progress, 100 frames");
+    var realtime=new Telemetry(info,null);
+    var liveArgs=EncodeArgs(info,preset,null,Path.Combine(dir.FullName,"paced.mkv")).ToList();
+    liveArgs.Insert(liveArgs.IndexOf("-i"),"-re");
+    int ticks=0;
+    await Run(tool.FFmpeg,liveArgs.ToArray(),ct,progress:line=>{
+        realtime.Accept(line);
+        if(line=="progress=continue" && realtime.Latest is {Frame:>0 and <100})ticks++;
+    });
+    Check(ticks>0 && realtime.Latest is {End:true,Frame:100},"intermediate live updates before final 100 frames");
+    var probe=await Probe(full);
+    Check(probe.Audio==1 && Math.Abs(probe.Seconds-info.Seconds)<.1,"full length with audio");
+    var clip=new Clip(1,2);
+    foreach(var codec in tool.Encoders.Where(x=>Spec.For(x) is {Hardware:false})) {
+        var sample=Path.Combine(dir.FullName,codec+".mkv");
+        var spec=Spec.For(codec)!; var p=new Profile(codec,codec=="libsvtav1"?"8":spec.Speed,spec.Default); Console.WriteLine(codec);
+        var stats=new Telemetry(info,clip);
+        await Encode(tool,info,p,clip,sample,ct,telemetry:stats);
+        Check(stats.Latest is {Frame:50,End:true} && stats.TotalFrames==null,codec+" 50-frame sample");
+        var s=await Probe(sample);
+        Check(s.Audio==0 && Math.Abs(s.Seconds-2)<.1,codec+" sample");
+        if(codec=="prores_ks")continue;
+        var scoring=new QualityProgress(stats.Duration,stats.Latest?.Frame);
+        var q=await Score(tool,info,clip,sample,ct,progress:scoring);
+        scoring.Stop();
+        Check(scoring.Latest is {Frame:50,End:true,Fraction:1,Speed:>0,MediaSeconds:2} && stats.Latest!.Frame==50,
+            codec+" independent quality pass with 50 measured frames");
+        Check(tool.Vmaf ? q.P1.HasValue&&q.P1<=q.P5 : q.P1==null&&q.P5==null,codec+" percentile availability");
+        Check(q.Ssim>.5 && q.Psnr>10 && (!tool.Vmaf || q.Vmaf>0),q.ToString());
+    }
+    if(args.Contains("--live-score")){
+        var testPath=Path.Combine(dir.FullName,"example.mkv");
+        await Run(tool.FFmpeg,["-loglevel","error","-f","lavfi","-i","testsrc2=size=1440x1080:rate=25:duration=15",
+            "-c:v","libx264","-preset","ultrafast","-crf","27",testPath],ct);
+        var film=await Probe(testPath);
+        var monitor=new QualityProgress(15,375);
+        var measure=Score(tool,film,new Clip(0,15),testPath,ct,progress:monitor);
+        var seen=new HashSet<long>();
+        while(!measure.IsCompleted){
+            if(monitor.Latest is {Frame:>0 and <375,End:false,Speed:>0} record && seen.Add(record.Frame!.Value))
+                Console.WriteLine($"Quality measurement {record.Frame}/375 {monitor.Elapsed:F2}s {record.Speed:F2}x");
+            await Task.WhenAny(measure,Task.Delay(100));
+        }
+        var metric=await measure;
+        monitor.Stop();
+        Check(seen.Count>=2 && monitor.Latest is {Frame:375,End:true,Fraction:1} && metric.Ssim>.99,
+            "multiple live reports in a 15s quality pass, final 375 frames");
+    }
+    using var cancel=new CancellationTokenSource();
+    cancel.CancelAfter(12);
+    var output=Path.Combine(dir.FullName,"cancel.mkv");
+    try {await Encode(tool,info,preset,null,output,cancel.Token);throw new Exception("cancel");}
+    catch(OperationCanceledException) {Check(!File.Exists(output)&&dir.GetFiles("*.partial.mkv").Length==0,"cancellation cleanup");}
+} finally {dir.Delete(true);}
+
+var grid=Plan.Matrix("libsvtav1",Spec.For("libsvtav1")!,"3,4,5","24 27 30");
+Check(grid.Length==9 && grid.Distinct().Count()==9,"3 by 3 matrix");
+Check(Plan.Filename("Lesson.01.mp4",grid[4],new(60,15))=="Lesson.01_libsvtav1_preset4_crf27_sample_60s_15s.mkv","names");
+Check(Plan.Filename("Lesson.01.mp4",new("ffv1","—",0))=="Lesson.01_ffv1.mkv","lossless names");
+Check(Spec.Discover(" V....D my_encoder Test\n A..... my_audio Test").SequenceEqual(["my_encoder"]),"discovery");
+Check(Spec.For("av1_nvenc","    p5    16")!.Speeds.Length==1,"NVENC capability filtering");
+try {Plan.Matrix("libx264",Spec.For("libx264")!,"slow","68");throw new Exception("range");}
+catch(ArgumentException){Check(true,"invalid CRF");}
+var scene=Sampling.Choose(360,[new(20,0,0,0),new(50,100,6,1),new(80,110,6,1),new(110,120,7,15),new(165,95,15,2),new(210,90,5,1)]);
+Check(scene.Starts.Length==3 && !scene.Starts.Contains(20),"motion, detail and black frame rejection");
+var store=Directory.CreateTempSubdirectory("el-history");
+try {
+    var file=Path.Combine(store.FullName,"test.jsonl");
+    foreach(var p in grid.Take(3))
+    foreach(var start in new[]{10,20})
+        History.Append(file,new("abc",DateTime.Now,"test.mp4","ffmpeg",new(start,10),p,"path",1048576*(40-p.Crf),1,
+            new(p.Crf==30?90:96,.99,double.PositiveInfinity),1));
+    File.AppendAllText(file,"{broken\n");
+    var rows=History.Read(file).ToArray();
+    Check(rows.Length==6 && rows[0].Scores?.P1==null && rows[0].Scores?.Psnr==double.PositiveInfinity,"history without percentiles and infinite PSNR");
+    Check(History.Recommend(rows,2,"VMAF",95)?.Profile.Crf==27,"quality floor and minimum bytes");
+    Check(History.Recommend(rows,3,"VMAF",95)==null,"incomplete groups excluded");
+    var video=Path.Combine(store.FullName,"long.mkv");
+    await Run(tool.FFmpeg,["-v","error","-f","lavfi","-i","testsrc2=size=320x180:rate=10:duration=65","-c:v","libx264","-preset","ultrafast",video],ct);
+    var src=Parse(video,await Run(tool.FFprobe,ProbeArgs(video),ct));
+    var plan=await Sampling.Suggest(tool,src,ct);
+    Check(plan.Reason=="Typical" && plan.Starts[0]>0,"real low resolution scene scan");
+    var clip=new Clip(plan.Starts[0],1);
+    var scores=new List<Entry>();
+    var batch=Plan.Matrix("libx264",Spec.For("libx264")!,"ultrafast,veryfast","24,30");
+    foreach(var p in batch){
+        var path=Path.Combine(store.FullName,Plan.Filename(video,p,clip));
+        await Encode(tool,src,p,clip,path,ct);
+        var q=await Score(tool,src,clip,path,ct);
+        scores.Add(new("real",DateTime.Now,video,tool.FFmpeg,clip,p,path,new FileInfo(path).Length,1,q,1));
+    }
+    Check(scores.Count==4 && scores.All(r=>r.Scores?.Ssim>0),"2 by 2 real batch");
+} finally {store.Delete(true);}
+
+var p1=new Profile("libx264","fast",21);
+var p2=p1 with{Crf=23};
+Entry Make(Profile profile,int time,long bytes,double? score)=>new("r",DateTime.Now,"a","ffmpeg",new(time,1),profile,"path",bytes,1,new(score,.9,40),1,2);
+var samples=new[]{Make(p1,0,12,94),Make(p1,8,12,99),Make(p2,0,14,96),Make(p2,8,14,97)};
+Check(History.Recommend(samples,2,"VMAF",95)?.Profile==p2,"reject weak clip even if mean clears threshold");
+Check(History.Recommend([Make(p1,0,1,null)],1,"VMAF",95)==null,"missing metrics excluded");
+Check(Insights.Smallest([Make(p1,0,0,95)],"VMAF",90)==null,"zero size guard");
+Check(Sampling.Fallback(6).Starts.Single()==0 && Sampling.Fallback(6).Length==6,"short sources");
+
+var temp=Directory.CreateTempSubdirectory("release4-");
+try {
+    var defs=Advanced.Read(await Run(tool.FFmpeg,["-hide_banner","-h","encoder=libx264"],ct));
+    Check(Advanced.Parse("tune=film; g=20; pix_fmt=yuv420p10le",defs).Length==6,"encoder-specific options");
+    foreach(var bad in new[]{"g=0","i=other.mkv","threads=300","tune=film -y","x264-params=stats=bad"}){
+        try { Advanced.Parse(bad,defs);throw new Exception("bad option"); }catch(ArgumentException){Check(true,"blocked "+bad);}
+    }
+    var path=Path.Combine(temp.FullName,"in.mkv");
+    await Run(tool.FFmpeg,["-v","error","-f","lavfi","-i","testsrc2=size=320x180:rate=25:duration=3","-c:v","libx264",path],ct);
+    var source=await HdrTags.Probe(tool,path,ct);
+    var prof=new Profile("libx264","fast",24,"tune=film; g=20");
+    var job=QueueItem.Create(path,Path.Combine(temp.FullName,"queued.mkv"),tool.FFmpeg,prof,[]);
+    var state=new WorkspaceState([new("Quality",prof,"slow,fast","23,25")],[job]);
+    var settings=Path.Combine(temp.FullName,"state.json");
+    state.Save(settings);var restored=WorkspaceState.Read(settings);
+    Check(restored.Profiles.Single().Settings==prof && restored.Queue.Single()==job,"persisted queue and profile");
+    job.Check();
+    try{QueueItem.Create(path,job.Target,tool.FFmpeg,prof,[job]);throw new Exception("duplicate");}catch(IOException){Check(true,"duplicate blocked");}
+    await Encode(tool,source,job.Settings,null,job.Target,ct);
+    try{job.Check();throw new Exception("existing");}catch(IOException){Check(true,"queued output overwrite blocked");}
+    var clip=new Clip(1,1);
+    var sample=Path.Combine(temp.FullName,"sample.mkv");
+    await Encode(tool,source,prof,clip,sample,ct);
+    var entry=new Entry("A",DateTime.Now,path,tool.FFmpeg,clip,prof,sample,10000,1,null,1);
+    foreach(var metric in tool.Vmaf?new[]{"SSIM","PSNR","VMAF"}:new[]{"SSIM","PSNR"}){
+        var analysisProgress=new QualityProgress(clip.Length);
+        var points=await Analysis.Curve(tool,entry,metric,ct,progress:analysisProgress);
+        Check(analysisProgress.TotalFrames==25 && analysisProgress.Latest is {Frame:25,Fraction:1,Speed:>0},metric+" timeline measurement progress");
+        if(metric=="VMAF"){var measured=await Score(tool,source,clip,sample,ct);var tail=Insights.LowerTail(points.Select(p=>p.Score));Check(measured.P1==tail.P1&&measured.P5==tail.P5,"same-pass tails match independent timeline");}
+        Check(points.Length==25 && points[0].Time==1 && Math.Abs(points[^1].Time-1.96)<.001 && points.All(x=>x.Score>0),metric+" real frame timeline");
+    }
+    foreach(var codec in new[]{"libx264","libx265"}){
+        var candidate=new Candidate(tool,new(codec,"ultrafast",24),23,26);
+        var match=await Matcher.Find(candidate,[clip],"SSIM",.80,async(p,c)=>{
+            var output=Path.Combine(temp.FullName,Plan.Filename(path,p,c));
+            await Encode(tool,source,p,c,output,ct);
+            var score=await Score(tool,source,c,output,ct);
+            return entry with {FileName=output,Profile=p,Bytes=new FileInfo(output).Length,Scores=score};
+        },ct);
+        Check(match is {Minimum:>=.80,MiB:>0},codec+" real target search");
+    }
+    foreach(string trc in new[]{"smpte2084","arib-std-b67"}){
+        string input=Path.Combine(temp.FullName,trc+".mkv");
+        string native="pools=none:log-level=error:colorprim=bt2020:transfer="+trc+":colormatrix=bt2020nc:range=limited";
+        if(trc=="smpte2084")native+=":master-display=G(13250,34500)B(7500,3000)R(34000,16000)WP(15635,16450)L(10000000,1):max-cll=1000,400";
+        await Run(tool.FFmpeg,["-v","error","-f","lavfi","-i","testsrc2=size=320x180:duration=1","-c:v","libx265","-pix_fmt","yuv420p10le","-preset","ultrafast","-x265-params",native,input],ct);
+        var hdr=await HdrTags.Probe(tool,input,ct);
+        Check(hdr.HdrReady && (trc!="smpte2084" || hdr.Tags is {Master:not null,Light:"1000,400"}),"HDR source "+trc);
+        try { HdrTags.Verify(hdr,hdr with{Tags=hdr.Tags! with {Primaries="bt709"}});throw new Exception("mismatch"); }
+        catch(InvalidDataException){Check(true,"metadata mismatch rejected");}
+        await Encode(tool,hdr,new("libx265","ultrafast",25),null,input+".out.mkv",ct);
+        Check(File.Exists(input+".out.mkv"),"verified HDR encode "+trc);
+    }
+}finally{temp.Delete(true);}
+
+var benchDir=Directory.CreateTempSubdirectory("EncodeLab-test-bench-");
+try{
+    Check(BenchmarkPlan.SpeedLabel(2)=="2.00×"&&BenchmarkPlan.SpeedLabel(.5)=="0.50×","real-time speed formatting");
+    Check(new BenchMeasurement(5,250,10,512).Speed==2,"ten video seconds in five seconds");
+    Check(BenchmarkPlan.Median([3,9,4])==4 && BenchmarkPlan.Median([4,1,2,3])==2.5,"odd/even median");
+    var basicRuns=new[]{
+        BenchRow.Timed(1,false,new BenchMeasurement(18.471,360,12,10506731)),
+        BenchRow.Timed(2,false,new BenchMeasurement(18.404,360,12,10506731))};
+    var basicMedian=BenchRow.Medians(basicRuns);
+    Check(basicMedian.Length==1 && !basicMedian[0].Detailed && Math.Abs(basicMedian[0].Seconds-18.4375)<1e-8 &&
+        basicMedian[0].SpeedText=="0.65×" && BenchRow.ElapsedChange(basicMedian)==null,"benchmark with two timed Basic runs");
+    var comparisons=new[]{BenchRow.Timed(0,false,new BenchMeasurement(40,360,12,0)),
+        BenchRow.Timed(1,false,new BenchMeasurement(2,360,12,1048576)),
+        BenchRow.Timed(2,true,new BenchMeasurement(9,360,12,2097152)),
+        BenchRow.Timed(3,true,new BenchMeasurement(9,360,12,3145728)),
+        BenchRow.Timed(4,false,new BenchMeasurement(10,360,12,5242880))};
+    var summaries=BenchRow.Medians(comparisons.Reverse());
+    Check(summaries.Length==2 && summaries[0] is {Detailed:false,Seconds:6,MiB:3} &&
+        summaries[1] is {Detailed:true,Seconds:9,MiB:2.5},"exclude warm-up and group display medians");
+    Check(Math.Abs(summaries[0].Speed-3.6)<1e-8 && summaries[0].Fps==108 &&
+        BenchRow.ElapsedChange(summaries)==50,"independent median FPS, factor and elapsed delta");
+    Check(BenchRow.Medians([]).Length==0 && BenchRow.ElapsedChange([])==null,"no aggregate on empty benchmark");
+    Check(comparisons.OrderBy(x=>x.Seconds).First().Number==1 && comparisons.OrderBy(x=>x.Number).Last().Seconds==10,
+        "numeric time order");
+    var originalCulture=System.Globalization.CultureInfo.CurrentCulture;
+    try{
+        System.Globalization.CultureInfo.CurrentCulture=System.Globalization.CultureInfo.GetCultureInfo("tr-TR");
+        var columns=basicRuns[0].TabSeparated("Basic","Median").Split('\t');
+        Check(columns.SequenceEqual(new[]{"1","Basic","18,471","19,49","0.65×","10,02"}) &&
+            summaries[1].TabSeparated("Details","Median").StartsWith("Median\tDetails\t"),"six-column report with Turkish decimals");
+    }finally{System.Globalization.CultureInfo.CurrentCulture=originalCulture;}
+    foreach(var codec in new[]{"libx264","libx265","libsvtav1","ffv1"}.Where(tool.Encoders.Contains)){
+        var spec=Spec.For(codec)!;
+        var setting=new Profile(codec,codec=="libsvtav1"?"8":spec.Speed,spec.Default);
+        var plan=new BenchmarkPlan(setting,1,2,true,"640x360",25);
+        Check(plan.Schedule(false).SequenceEqual(new[]{false,false,true,true,false})&&plan.Count==5,"balanced benchmark "+codec);
+        Check((plan with{CompareDetails=false}).Schedule(true).SequenceEqual(new[]{true,true,true}),"speed only "+codec);
+        var caseDir=Directory.CreateDirectory(Path.Combine(benchDir.FullName,codec));
+        var input=await plan.Prepare(tool,caseDir.FullName,ct);
+        var output=Path.Combine(caseDir.FullName,"encoded.mkv");
+        var feed=new Telemetry(input,null);
+        await Encode(tool,input,setting,null,output,ct,telemetry:feed);
+        Check(feed.Latest?.Frame==25,"custom benchmark frames "+codec);
+        var srcPlan=plan with {Video=input,CompareDetails=false};
+        var original=await srcPlan.Prepare(tool,caseDir.FullName,ct);
+        await Encode(tool,original,setting,srcPlan.Segment,Path.Combine(caseDir.FullName,"sample.mkv"),ct);
+        Check(original.Path==input.Path&&srcPlan.Segment==new Clip(0,1),"source clip "+codec);
+        try{(srcPlan with{Start=1}).Validate(spec);throw new Exception("duration");}catch(ArgumentException){Check(true,"past end rejected");}
+    }
+}finally{benchDir.Delete(true);}
+
+var known=Insights.LowerTail(Enumerable.Range(0,101).Reverse().Select(x=>(double)x));
+Check(known==(1d,5d),"inclusive P1 and P5 exact rank");
+var pairTail=Insights.LowerTail([0d,100d]);
+Check(pairTail==(1d,5d),"interpolation on two frames");
+Check(Insights.LowerTail([99d])==(99d,99d)&&Insights.LowerTail([50,50,50,50])==(50d,50d),"one frame and ties");
+Check(Insights.LowerTail([])==(null,null),"unavailable scores");
+var testrows=new[]{70d,87,94,95,95.25}.Select((v,i)=>Make(new("libx264","fast",30-i),120,(i+1)*1000,v)).ToArray();
+Check(Insights.Knee(testrows,"VMAF")?.Profile.Crf==28,"nonlinear frontier");
+Check(Insights.Knee(testrows.Take(3),"VMAF")==null,"no knee for sparse series");
+Check(Insights.Knee(testrows.Select((x,i)=>x with {Scores=new(70+i,.8,34)}),"VMAF")==null,"no knee on a line");
+Check(Insights.Smallest(testrows,"VMAF",95)==testrows[3]&&Insights.Smallest(testrows,"VMAF",99)==null,"smallest qualifying point");
+var tr=testrows[0] with{Source=@"C:\kayıtlar\Öğrenci.mkv",Build=@"C:\Tools\ffmpeg.exe",Scores=new(94.1,.94,40,81.5,89.5)};
+Check(!Insights.SameFootage(tr,testrows[0]) && !Insights.SameFootage(tr,tr with{Clip=new(1,1)}) && Insights.SameFootage(tr,tr with{Bytes=999}),"same footage check");
+var serialized=Insights.Text([tr,testrows[2]],Enumerable.Repeat("col",16));
+Check(serialized.Split("\r\n")[1].StartsWith(tr.Source) && serialized.Contains("81.50\t89.50")&&serialized.Contains(tr.Build),"preserved TSV order, Unicode, tails, and paths");
+Check(tr.Metric("VMAF P5")==89.5 && tr.Metric("VMAF P1")==81.5,"tail metrics for recommendations");
+var targetFile=Path.GetTempFileName();
+try{
+    History.Append(targetFile,tr);
+    Check(History.Read(targetFile).Single().Scores==tr.Scores,"percentile history round-trip");
+    var old=System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(targetFile))!;
+    old["Scores"]!.AsObject().Remove("P1");old["Scores"]!.AsObject().Remove("P5");
+    File.WriteAllText(targetFile,old.ToJsonString());
+    Check(History.Read(targetFile).Single().Scores is {Vmaf:94.1,P1:null,P5:null},"legacy history missing both keys");
+}finally{File.Delete(targetFile);}
+var sourceInfo=Parse("test", """{"streams":[{"codec_type":"video","codec_name":"h264","pix_fmt":"yuv420p10le","height":1080,"width":1440,"sample_aspect_ratio":"4:3","display_aspect_ratio":"16:9","field_order":"tt","bit_rate":"1500000"},{"codec_type":"audio","codec_name":"aac","channels":2}],"format":{"size":"25000000","duration":"25"}}""");
+Check(sourceInfo.Info is {FileBytes:25000000,VideoBps:1500000,Depth:10,Dar:"16:9",Sar:"4:3",Scan:"tt",AudioCodec:"aac",Channels:2},"cached source metadata");

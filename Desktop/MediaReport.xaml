@@ -1,0 +1,19 @@
+<Window x:Class="EncodeLab.Desktop.MediaReport"
+ xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ WindowStartupLocation="CenterOwner" Width="820" Height="650" MinWidth="420" MinHeight="290"
+ FontFamily="Segoe UI" FontSize="14" ShowInTaskbar="False" Icon="Assets/EncodeLab.ico">
+ <DockPanel Margin="16">
+  <TextBlock DockPanel.Dock="Top" x:Name="FileTitle" FontSize="17" FontWeight="SemiBold"
+   TextTrimming="CharacterEllipsis" Margin="0,0,0,4"/>
+  <TextBlock DockPanel.Dock="Top" x:Name="SourcePath" FontSize="12" Opacity=".8"
+   TextTrimming="CharacterEllipsis" Margin="0,0,0,12"/>
+  <DockPanel DockPanel.Dock="Bottom" Margin="0,12,0,0">
+   <Button x:Name="Dismiss" DockPanel.Dock="Right" MinWidth="84" Click="DismissClick"/>
+   <Button x:Name="CopyReport" DockPanel.Dock="Right" Click="CopyClick" IsEnabled="False" Margin="0,0,8,0" MinWidth="112"/>
+   <TextBlock x:Name="Feedback" TextTrimming="CharacterEllipsis" Margin="0,0,8,0" VerticalAlignment="Center"/>
+  </DockPanel>
+  <TextBox x:Name="ReportText" IsReadOnly="True" FontFamily="Consolas" FontSize="14" Padding="10"
+   TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"/>
+ </DockPanel>
+</Window>

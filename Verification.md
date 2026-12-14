@@ -1,0 +1,59 @@
+# EncodeLab 0.5.3 verification
+
+The .NET 10 SDK cross-compiled the self-contained Windows x64 WPF app on Linux with warnings treated as errors. FFmpeg 7.1.6 passed 140 checks and FFmpeg 7.0.2 static with libvmaf passed 128 checks. Counts include repeated checks across builds.
+
+The report tests cover two Basic timings of 18.471 and 18.404 seconds for 360 frames, exclusion of the warm-up, separate display groups, independent medians, the change in elapsed time, numeric ordering, empty data and six-column tab-separated output with Turkish decimal formatting.
+
+The Windows --check-layout routine includes narrow and wide report layouts, a numeric sort, toggle behavior, cancellation and switching to GPU diagnostics. It has not been run in this Linux environment. The clipboard and visual appearance still need checking on Windows.
+
+# EncodeLab 0.5.2 verification
+
+The self-contained x64 WPF application cross-compiled on Linux with warnings treated as errors. The Linux tests passed 134 checks with FFmpeg 7.1.6 and 123 checks with FFmpeg 7.0.2 static with libvmaf. Counts include repeated checks.
+
+The libvmaf run used a generated 15-second, 1440 × 1080, 25 fps clip. The test sampled 33 distinct intermediate frame counts before the final 375/375 record. The first read showed 9 frames at 0.61 seconds and 0.59×. The last intermediate read showed 372 frames at 16.61 seconds and 0.90×. These figures verify progress reporting on the test host. They do not predict speed on another machine.
+
+Checks cover stage transitions, a 60 fps clip with synthetic 25 Hz filter timing, absent totals, real score and graph output, and unchanged VMAF percentiles. Windows startup and the extended --check-layout simulation with concurrent jobs still need to run on Windows. Older reports follow.
+
+# EncodeLab 0.5.1 verification
+
+The .NET 10 SDK published the Windows x64 WPF app with warnings treated as errors. On Linux, 119 checks passed with FFmpeg 7.1.6 and MediaInfo CLI 25.04. These include detecting a console PE and the published Windows GUI executable, rejection of a non-executable, two reads of a real report for a generated video with a Unicode path and cancellation before launch.
+
+Windows runtime checks remain open. Test a saved CLI path, inspect and copy the report, then right-click the button to select the GUI edition. Check the saved preference after restarting the app. The Linux run did not launch the Windows GUI.
+
+# EncodeLab 0.5.0 verification
+
+The .NET 10 SDK cross-compiled the self-contained Windows x64 desktop application on Linux with warnings treated as errors. Both Linux software test runs exited successfully. Counts include checks repeated across the two builds.
+
+| FFmpeg build | Checks passed | VMAF |
+| --- | ---: | --- |
+| 7.1.6 | 113 | Unavailable, fallback tested |
+| 7.0.2 static | 102 | Available, per-frame scores tested |
+
+The tests cover percentile interpolation, ties, short sequences, absent scores, history compatibility, recommendations, size thresholds, knee estimates, source details and tab-separated Unicode export with full paths. The libvmaf run compared the percentiles from sample scoring with those derived from a separate frame timeline for the same clip.
+
+The source includes the expanded Windows layout test. Windows startup, interactive controls, DPI, hardware encoders, benchmark overhead, Video Compare and MediaInfo still require runtime checks on Windows. The earlier reports below describe previous builds.
+
+# 0.4.2 benchmark changes
+
+The Windows x64 project cross-compiled on Linux with warnings treated as errors. The local FFmpeg test run passed 92 checks including benchmark schedules, median calculation, speed formatting, interval validation, synthetic video and source-clip encoding with x264, x265, SVT-AV1 and FFV1. The GUI and hardware benchmark paths still require Windows testing. These are functional checks only, not measurements of the user’s hardware.
+
+# 0.4.1 layout changes
+
+The Windows layout check now tests the encoder list at two window widths, with a diagnostic report visible and hidden. Run the Windows workflow or start EncodeLab.exe with --check-layout. These Windows runtime checks have not been executed in the Linux build environment. The encoder core is unchanged from the previous preview.
+
+# EncodeLab 0.4.0 verification
+
+The .NET 10 SDK cross-compiled the self-contained win-x64 WPF application on Linux. The application and test harness compiled with warnings treated as errors.
+
+| Test group | FFmpeg 7.1.6 | FFmpeg 7.0.2 static |
+| --- | ---: | ---: |
+| Functional checks passed | 69 | 64 |
+| Software encoder probes passed | 73 | 46 |
+
+The counts include repeated checks on both builds. Each run exited successfully. Preset probes encode a small synthetic frame with each supported software speed and also exercise quality endpoints at the default speed. These are capability checks, not speed benchmarks.
+
+- Both builds exercised FFmpeg progress, audio copying, sample boundaries, cancellation cleanup, queue state, profiles, option validation, same-clip x264 and x265 target searches, and per-frame SSIM and PSNR. The static build also tested libvmaf. SVT-AV1 presets 12 and 13 on the 7.1.6 installation mapped to 11 and were excluded from that build's speed list.
+- Static HDR10 metadata and HLG tags survived the libx265 round trips on short synthetic 10-bit clips. A deliberately altered color-primary tag was rejected. This does not validate dynamic HDR or whole-file metadata consistency.
+- The Windows executable includes an icon group and ten icon resources, from 16 through 256 pixels.
+
+No Windows desktop or physical GPU was available for this run. The Windows workflow, UI scale and contrast checks, external viewer launch, hardware encoders and performance benchmark are unverified. No Windows benchmark result is implied. See README.md for the local diagnostics and EncodeLab-TODO.md for remaining checks.

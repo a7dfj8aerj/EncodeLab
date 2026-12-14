@@ -1,0 +1,79 @@
+<Window x:Class="EncodeLab.Desktop.BenchmarkWindow"
+ xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ WindowStartupLocation="CenterOwner" SizeToContent="Height" Width="570" ResizeMode="NoResize"
+ Title="{DynamicResource Benchmark}" FontFamily="Segoe UI" FontSize="14" ShowInTaskbar="False">
+ <Window.Resources>
+  <Style x:Key="Label" TargetType="TextBlock">
+   <Setter Property="FontSize" Value="13"/><Setter Property="FontWeight" Value="SemiBold"/>
+   <Setter Property="Margin" Value="0,0,0,5"/>
+  </Style>
+ </Window.Resources>
+ <StackPanel Margin="22">
+  <DockPanel Margin="0,0,0,16">
+   <Button DockPanel.Dock="Right" x:Name="UseCurrent" Click="Import" Content="{DynamicResource BenchImport}"/>
+   <TextBlock Text="{DynamicResource BenchTitle}" FontSize="21" FontWeight="SemiBold" VerticalAlignment="Center"/>
+  </DockPanel>
+  <Grid>
+   <Grid.ColumnDefinitions><ColumnDefinition Width="1.35*"/><ColumnDefinition/><ColumnDefinition Width=".86*"/></Grid.ColumnDefinitions>
+   <StackPanel Margin="0,0,12,0">
+    <TextBlock Style="{StaticResource Label}" Text="{DynamicResource Encoder}"/>
+    <ComboBox x:Name="Encoder" SelectionChanged="ChangeEncoder"/>
+   </StackPanel>
+   <StackPanel x:Name="PresetPanel" Grid.Column="1" Margin="0,0,12,0">
+    <TextBlock Style="{StaticResource Label}" x:Name="PresetTitle"/>
+    <ComboBox x:Name="Preset" SelectionChanged="Changed"/>
+   </StackPanel>
+   <StackPanel Grid.Column="2" x:Name="LevelPanel">
+    <TextBlock Style="{StaticResource Label}" x:Name="LevelTitle"/>
+    <TextBox x:Name="Level" TextChanged="Changed"/>
+   </StackPanel>
+  </Grid>
+  <TextBlock x:Name="ExtraLabel" TextWrapping="Wrap" FontSize="12" Margin="0,6,0,0" Visibility="Collapsed"/>
+  <Grid Margin="0,16,0,0">
+   <Grid.ColumnDefinitions><ColumnDefinition Width="1.35*"/><ColumnDefinition/><ColumnDefinition Width=".86*"/></Grid.ColumnDefinitions>
+   <StackPanel Margin="0,0,12,0">
+    <TextBlock Text="{DynamicResource BenchSource}" Style="{StaticResource Label}"/>
+    <ComboBox x:Name="Input" SelectionChanged="Changed"/>
+   </StackPanel>
+   <StackPanel Grid.Column="1" x:Name="PatternPanel" Margin="0,0,12,0">
+    <TextBlock Text="{DynamicResource Resolution}" Style="{StaticResource Label}"/>
+    <ComboBox x:Name="SizePicker" SelectionChanged="Changed"/>
+   </StackPanel>
+   <StackPanel Grid.Column="2" x:Name="RatePanel">
+    <TextBlock Text="FPS" Style="{StaticResource Label}"/>
+    <ComboBox x:Name="Rate" SelectionChanged="Changed"/>
+   </StackPanel>
+   <StackPanel Grid.Column="1" Grid.ColumnSpan="2" x:Name="StartPanel">
+    <TextBlock Style="{StaticResource Label}" Text="{DynamicResource Start}"/>
+    <TextBox x:Name="OffsetBox" TextChanged="Changed"/>
+   </StackPanel>
+  </Grid>
+  <TextBlock x:Name="SourceLabel" Margin="0,6,0,0" FontSize="12" TextTrimming="CharacterEllipsis"/>
+  <Grid Margin="0,12,0,0">
+   <Grid.ColumnDefinitions><ColumnDefinition Width="1.35*"/><ColumnDefinition/><ColumnDefinition Width=".86*"/></Grid.ColumnDefinitions>
+   <StackPanel Margin="0,0,12,0">
+    <TextBlock Style="{StaticResource Label}" Text="{DynamicResource BenchMode}"/>
+    <ComboBox x:Name="Mode" SelectionChanged="Changed"/>
+   </StackPanel>
+   <StackPanel Grid.Column="1" Margin="0,0,12,0">
+    <TextBlock Style="{StaticResource Label}" Text="{DynamicResource Length}"/>
+    <TextBox x:Name="Duration" TextChanged="Changed"/>
+   </StackPanel>
+   <StackPanel Grid.Column="2">
+    <TextBlock Style="{StaticResource Label}" Text="{DynamicResource BenchRepeats}"/>
+    <ComboBox x:Name="RepeatCount" SelectionChanged="Changed"/>
+   </StackPanel>
+  </Grid>
+  <Border CornerRadius="6" Background="#188094AD" Padding="12" Margin="0,16">
+   <StackPanel>
+    <TextBlock x:Name="Summary" TextWrapping="Wrap" FontWeight="SemiBold"/>
+    <TextBlock Text="{DynamicResource BenchFootnote}" TextWrapping="Wrap" Margin="0,5,0,0" FontSize="12"/>
+   </StackPanel>
+  </Border>
+  <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+   <Button IsCancel="True" Content="{DynamicResource Stop}" Margin="0,0,10,0"/>
+   <Button IsDefault="True" x:Name="RunButton" Click="Confirm" Content="{DynamicResource BenchRun}" FontWeight="SemiBold"/>
+  </StackPanel>
+ </StackPanel>
+</Window>

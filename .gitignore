@@ -1,0 +1,6 @@
+bin/
+obj/
+dist/
+Settings/
+Tools/*.exe
+*.partial.mkv

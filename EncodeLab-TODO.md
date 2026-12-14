@@ -1,0 +1,149 @@
+# EncodeLab · To do
+
+## 0.5.3 preview
+
+- [x] Replace the benchmark text block with a sortable results table, visible units, separate medians and the change in elapsed time for Basic vs Details.
+- [x] Fit the benchmark report to the available width. Add tab-separated report copying, retain the activity log and keep the warm-up separate.
+- [ ] Check the results table and copying on Windows, including scaling, dark and light themes, numeric sorting and switching to GPU diagnostics.
+
+## 0.5.2 preview
+
+- [x] Read live FFmpeg progress during quality measurement. Give each job independent frames, speed, total elapsed time and analysis time. Preserve encode-only timings in history.
+- [x] Include quality measurement in batch percentage and display analysis progress for Match quality and timeline graphs.
+- [ ] Verify the live footer during concurrent scoring, cancellation and completion on Windows.
+
+## 0.5.1 preview
+
+- [x] Recognize GUI and command-line editions of MediaInfo. Show the CLI report in a separate, copyable window and support changing the executable with right-click or Shift+click.
+- [ ] Test both MediaInfo editions on Windows, including opening a saved CLI path and switching to the GUI edition.
+
+## 0.5.0 preview
+
+Checked development items are implemented. Windows runtime checks are tracked separately.
+
+- [x] Build a self-contained Windows x64 preview and run the software tests with two FFmpeg builds.
+- [ ] Check the responsive source details, AV1 preset spacing, long paths, saved widths and both sorting arrows in normal and maximized windows at multiple DPI settings in light and dark themes.
+- [ ] On Windows, verify drop before setup, cancellation, validation and reopening MediaInfo after a restart.
+- [ ] Verify Ctrl and Shift selection, export of filtered and selected rows, hover values and chart markers with a real sample history on Windows.
+
+## 0.4.2 preview
+
+- [x] Add configurable encoder benchmarks with a generated clip or an open SDR video. Include preset, quality, length and repeat controls.
+- [x] Show encoding speed as a real-time multiplier in the main progress display and benchmark results.
+- [ ] Verify the benchmark dialog and real-time labels on Windows.
+
+## 0.4.1 preview
+
+- [x] Wrap the encoder inventory to the available width and reclaim the empty diagnostic pane. Allow hiding and restoring reports.
+- [ ] Run the Windows reflow check at narrow and wide sizes with the diagnostic pane open and closed.
+
+## 0.4.0 preview
+
+Checked items indicate implemented features. Platform checks remain open until verified on the corresponding systems.
+
+- [x] Add local GPU preset checks and a repeatable basic versus Details benchmark under Encoder details.
+- [x] Add an automated Windows layout check to the build workflow. Run it on Windows with --check-layout.
+- [x] Exercise software preset lists and endpoint quality settings with two FFmpeg builds and omit confirmed SVT preset aliases.
+- [x] Limit the HDR path to static 10-bit BT.2020 PQ or HLG via libx265, with metadata checks before committing output.
+- [x] Windows icon visibility confirmed by the user. The EncodeLab icon is visible in the title bar in the supplied screenshot.
+- [ ] Validate matched-quality SVT-AV1 versus AV1 NVENC measurements on real hardware. Software comparisons are tested.
+
+## 0.3.0 preview
+
+- [x] Grow sample history with the window while keeping the output controls accessible.
+- [ ] Verify the table height, column sizing and live footer at different Windows display scales. Benchmark the optional Details view before enabling it by default.
+
+## 0.2.0 preview
+
+Checked items are implemented in this build. Windows desktop, external viewer and GPU validation remain open.
+
+- [ ] Verify UI, persistence, cancellation and comparison on Windows 10 and 11.
+- [ ] Verify hardware profiles on actual NVIDIA, Intel and AMD devices.
+- [ ] Test Video Compare on Windows with the matching FFV1 reference.
+- [x] Show basic time-based progress during full and sample encodes. The batch percentage includes encoding and scoring when applicable.
+
+## Source information
+
+- [x] Add an **Open in MediaInfo** button at the right edge of the source information area, just before Quality metrics. Open the current source video. If MediaInfo cannot be found, prompt for MediaInfo.exe and remember its path.
+- [x] Show more source details as the window widens. Prioritize file size, video bitrate, bit depth, display and pixel aspect ratios (DAR/SAR), scan type, HDR/SDR and audio codec/channels where available. Keep the basic source summary, button and Quality metrics visible at narrow widths. Reuse cached metadata when resizing.
+
+## Appearance
+
+- [x] Fix the large gap between Speed preset and CRF in the main AV1 settings row. Stretch the preset button to the available column width, align its arrow to the right.
+- [x] Create a multi-resolution Windows icon (.ico) for EncodeLab and embed it in EncodeLab.exe.
+- [x] Add dark mode with Light, Dark and System options.
+  - [x] Remember the selected theme after restart.
+  - [ ] Check contrast in the results grid, input controls, progress bar and activity log on Windows 10 and 11.
+  - [x] Keep theme labels in the external language files.
+
+## Live progress
+
+- [x] Show elapsed wall-clock time (HH:MM:SS) beside the progress bar during sample and full encodes. For batches, show both the current encode time and total batch time, including quality analysis. Update once per second using a local stopwatch and retain final times after completion or cancellation.
+- [x] Display the current frame count, FPS, speed and percentage during both sample and full encodes. Use the existing FFmpeg progress stream and refresh the UI about twice per second. Avoid extra decoding, frame counting passes and disk scans.
+  - [x] Use output time divided by the effective clip or video duration. If duration is unknown, show processed time and frames. Show total frames only when reliable metadata is available.
+  - [x] Show current test number, total tests and separate overall batch progress. Label encoding and quality measurement as separate stages. Reserve completion for successful finalization.
+  - [x] Include estimated time remaining, bitrate and output size when available from the existing progress stream and timer. Skip unavailable values and coalesce updates to avoid blocking FFmpeg.
+  - [ ] Enable the optional Details view by default only after repeated Windows benchmarks show no measurable slowdown beyond normal run-to-run variation. Alternate identical jobs with the basic and expanded displays, comparing elapsed time and throughput. Keep the basic display if testing is inconclusive or shows a slowdown.
+
+## Sample test
+
+- [x] Add **Save as text** to Sample History. Export all rows matching the current filter or only selected rows to a UTF-8 .txt file. Preserve the current sort order and include column headers, tab-separated values and full untruncated paths.
+
+- [x] Allow multiple Sample History rows to be selected with Ctrl+click and Shift+click. Keep the selection when switching to Quality graph. Plot selected should overlay one line per sample for the chosen metric (VMAF, SSIM or PSNR).
+  - [x] Use distinct colors and a legend showing the clip, encoder, preset and quality setting. Show all selected scores at the hovered timestamp.
+  - [x] Align matching clips by source time. Flag different sources or intervals so users know when the lines represent different footage.
+
+- [x] Fix the square shown beside sorted Sample History headers, as seen on VMAF / MiB. Show an up arrow for ascending order and a down arrow for descending order. Clear the indicator on unsorted columns and reserve enough space for it with automatic or manual column sizing.
+
+- [x] Reopen Sample History column sizing. Add an **Auto-adjust columns** checkbox beside the filter.
+  - [x] When enabled, fit headers and visible values with enough padding to clearly separate adjacent columns. Prioritize the source filename, clip, encoder, preset, quality, scores (including VMAF P1 and P5), size and time. Recalculate when results, filters, the metric or window width change.
+  - [x] Keep the FFmpeg location column narrow even when extra space is available. Truncate long paths with an ellipsis and show the full path on hover. Cap the sample path width so it cannot crowd out results.
+  - [x] When disabled, preserve manually adjusted widths.
+
+- [x] For AV1 encoders, replace the separate Test presets text box with a checkbox next to each supported preset in the existing Speed preset dropdown. Keep the dropdown open while checking multiple presets. Use checked presets for Run batch and keep the active preset clearly marked for Test current and Start encode. Update the test count as selections change.
+
+- [x] Automatically recommend a representative sample when a source opens. Replace the fixed first 15 seconds as the default.
+  - [x] Scan short windows across the timeline at low resolution. Deprioritize likely intros, credits, fades, black frames and title cards. Retain static but detailed content such as slides, code and small text.
+  - [x] For consistent footage, suggest one 15–30 second clip with typical motion and detail. For varied footage, suggest up to three distinct non-overlapping clips of about 15 seconds each, including typical content and challenging detail or motion.
+  - [x] Preview the timestamps, selection rationale and total test workload. Allow manual start, length and clip selection. For very short videos use the available duration. If scanning fails, offer an editable midpoint clip when duration is known.
+  - [x] Reuse identical intervals for every CRF and preset combination. Store the intervals and per-clip scores in history and identify the weakest clip in the summary.
+
+- [x] Keep test history across runs and restarts. Append new results and group them by source, sample start, duration and run date. Let users filter and clear history without deleting sample files.
+- [x] Add comma-separated speed presets alongside CRF selection. Support testing one CRF across multiple presets or every selected CRF and preset combination on the same clip in one batch.
+  - [x] Show the total before starting. CRFs 24, 27 and 30 with SVT-AV1 presets 3, 4 and 5 produce nine results.
+  - [x] Save each combination as a separate row with encoder, preset, CRF, scores, size, elapsed time and sample path.
+  - [x] Run sequentially by default for comparable timing. Allow optional parallel jobs with a concurrency limit and mark those timings in history.
+
+## Output filenames
+
+- [x] Start all generated filenames with the original source name, removing only the final extension. Append the encoder, speed preset and CRF actually used for each output.
+  - [x] Full encode example for Lesson.01.mp4 — Lesson.01_libsvtav1_preset4_crf27.mkv
+  - [x] Include the sample start and duration for test clips — Lesson.01_libsvtav1_preset4_crf27_sample_60s_15s.mkv
+  - [x] Refresh automatic names when settings change. Preserve manually edited names and never overwrite existing files.
+
+## FFmpeg encoder support
+
+- [x] When a video is dropped without a configured FFmpeg build, open the Select FFmpeg dialog. Keep the dropped path and automatically open the video after validating ffmpeg.exe and ffprobe.exe. If the user cancels, leave the current source unchanged.
+
+- [x] Show discovered encoders, profile options and unconfigured encoders in Encoder details. Read encoder help to refine available speed presets for selected codecs.
+
+- [x] Replace the three-encoder restriction with dynamic video encoder discovery via `ffmpeg -hide_banner -encoders`. Save multiple FFmpeg builds and refresh capabilities when switching builds.
+- [x] Expand encoder help parsing to additional codec-specific options and allow advanced custom parameters.
+- [ ] Verify all profile ranges against installed hardware drivers and encoder versions.
+- [x] Hide controls that do not apply to lossless or profile-based encoders.
+- [x] Expand software profiles to include libaom-av1, librav1e, VP9, FFV1 and ProRes alongside SVT-AV1, x265 and x264.
+- [x] Add NVIDIA NVENC, Intel Quick Sync and AMD AMF profiles for AV1, HEVC and H.264 where available. Run a short test encode to verify hardware and driver readiness. Explain failures in the UI.
+- [x] Compare encoders and FFmpeg builds on identical clips at matched measured quality. Report size and elapsed time, starting with SVT-AV1 versus AV1 NVENC at a shared VMAF target.
+
+## Encoding and analysis
+
+- [x] Add a **Quality vs Size** graph using Sample History results for the same source, start time and duration. Plot sample size (MiB) or average bitrate on the horizontal axis and VMAF, SSIM or PSNR on the vertical axis. Use a separate curve for each encoder and preset, with points for the tested CRF or equivalent quality setting. On hover, show the setting, measured quality, size and encoding time. Highlight the smallest result meeting the chosen quality threshold. Mark an estimated knee only when enough measured points support it.
+
+- [x] Replace VMAF/MiB in Sample History with separate sortable **VMAF P1** and **VMAF P5** columns. Keep VMAF Mean and Size (MiB) visible. Preserve metric selection for recommendations.
+  - [x] Compute each clip’s 1st and 5th percentile from individual frame scores during the existing VMAF pass. Explain in tooltips that these values are the lower percentile cutoffs, not averages of the worst frames.
+  - [x] Store the percentiles in history and include them in text exports. Show a dash for unavailable measurements or older entries without frame data. Test against known scores, including short clips and repeated values.
+- [x] Recommend CRF and preset from sample scores, size and time.
+- [x] Integrate Video Compare.
+- [x] Plot quality scores over time.
+- [x] Add static HDR support and metadata checks within the 0.4.0 scope.
+- [x] Add a batch queue and saved encoding profiles.

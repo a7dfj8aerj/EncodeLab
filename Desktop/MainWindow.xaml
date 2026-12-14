@@ -1,0 +1,457 @@
+<Window x:Class="EncodeLab.Desktop.MainWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="EncodeLab   ·   0.5.3" Icon="Assets/EncodeLab.ico"
+ Width="1160" Height="890" MinWidth="960" MinHeight="650" WindowStartupLocation="CenterScreen"
+ UseLayoutRounding="True" FontFamily="Segoe UI" FontSize="14" AllowDrop="True"
+ PreviewDragOver="Dragging" Drop="Dropped" Closing="ClosingWindow" Loaded="OnLoaded">
+ <Window.Resources>
+  <Style x:Key="LongText" TargetType="TextBlock">
+   <Setter Property="Margin" Value="5,0"/>
+   <Setter Property="VerticalAlignment" Value="Center"/>
+   <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+   <Setter Property="ToolTip" Value="{Binding Text,RelativeSource={RelativeSource Self}}"/>
+  </Style>
+  <Style x:Key="Grip" TargetType="Thumb">
+   <Setter Property="Width" Value="7"/><Setter Property="Cursor" Value="SizeWE"/>
+   <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Thumb"><Border Background="Transparent"/></ControlTemplate></Setter.Value></Setter>
+  </Style>
+  <Style x:Key="SortHeader" TargetType="DataGridColumnHeader">
+   <Setter Property="HorizontalContentAlignment" Value="Left"/>
+   <Setter Property="FontSize" Value="12"/>
+   <Setter Property="FontWeight" Value="SemiBold"/>
+   <Setter Property="Foreground" Value="{Binding Foreground,RelativeSource={RelativeSource AncestorType=DataGrid}}"/>
+   <Setter Property="Template">
+    <Setter.Value>
+     <ControlTemplate TargetType="DataGridColumnHeader">
+      <Grid>
+       <Border x:Name="Face" Background="#208295AD" BorderBrush="#428295AD" BorderThickness="0,0,1,1" Padding="7,0,6,0">
+        <DockPanel>
+         <Path DockPanel.Dock="Right" x:Name="Arrow" Data="M0,6 L5,0 L10,6 Z" Fill="{TemplateBinding Foreground}" VerticalAlignment="Center" Margin="5,0,0,0" Visibility="Hidden"/>
+         <ContentPresenter VerticalAlignment="Center" HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" RecognizesAccessKey="False"/>
+        </DockPanel>
+       </Border>
+       <Thumb Style="{StaticResource Grip}" x:Name="PART_LeftHeaderGripper" HorizontalAlignment="Left"/>
+       <Thumb Style="{StaticResource Grip}" x:Name="PART_RightHeaderGripper" HorizontalAlignment="Right"/>
+      </Grid>
+      <ControlTemplate.Triggers>
+       <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Face" Property="Background" Value="#4076A9DA"/></Trigger>
+       <Trigger Property="SortDirection" Value="Ascending"><Setter TargetName="Arrow" Property="Visibility" Value="Visible"/></Trigger>
+       <Trigger Property="SortDirection" Value="Descending">
+        <Setter TargetName="Arrow" Property="Visibility" Value="Visible"/>
+        <Setter TargetName="Arrow" Property="Data" Value="M0,0 L5,6 L10,0 Z"/>
+       </Trigger>
+      </ControlTemplate.Triggers>
+     </ControlTemplate>
+    </Setter.Value>
+   </Setter>
+  </Style>
+  <Style x:Key="CellText" TargetType="TextBlock" BasedOn="{StaticResource LongText}">
+   <Setter Property="Margin" Value="7,0"/>
+  </Style>
+  <Style x:Key="P1Text" TargetType="TextBlock" BasedOn="{StaticResource CellText}">
+   <Setter Property="ToolTip" Value="{DynamicResource P1Help}"/>
+  </Style>
+  <Style x:Key="P5Text" TargetType="TextBlock" BasedOn="{StaticResource CellText}">
+   <Setter Property="ToolTip" Value="{DynamicResource P5Help}"/>
+  </Style>
+  <Style x:Key="Label" TargetType="TextBlock">
+   <Setter Property="FontSize" Value="13"/><Setter Property="FontWeight" Value="SemiBold"/>
+   <Setter Property="Margin" Value="0,0,0,5"/>
+  </Style>
+  <Style x:Key="Card" TargetType="Border">
+   <Setter Property="Background" Value="#0E8094AD"/><Setter Property="CornerRadius" Value="9"/>
+   <Setter Property="BorderThickness" Value="1"/><Setter Property="BorderBrush" Value="#408094AD"/>
+   <Setter Property="Padding" Value="15,11"/><Setter Property="Margin" Value="0,0,0,10"/>
+  </Style>
+  <Style x:Key="Primary" TargetType="Button">
+   <Setter Property="Foreground" Value="White"/><Setter Property="Background" Value="#155EC2"/>
+   <Setter Property="Padding" Value="18,7"/><Setter Property="FontWeight" Value="SemiBold"/>
+   <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button">
+    <Border CornerRadius="6" Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}">
+     <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+    </Border>
+    <ControlTemplate.Triggers>
+     <Trigger Property="IsMouseOver" Value="True"><Setter Property="Background" Value="#104995"/></Trigger>
+     <Trigger Property="IsPressed" Value="True"><Setter Property="Opacity" Value=".8"/></Trigger>
+     <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value=".5"/></Trigger>
+    </ControlTemplate.Triggers>
+   </ControlTemplate></Setter.Value></Setter>
+  </Style>
+ </Window.Resources>
+ <DockPanel>
+  <Border DockPanel.Dock="Top" Padding="20,12" BorderBrush="#408094AD" BorderThickness="0,0,0,1">
+   <DockPanel x:Name="Toolbar">
+    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+     <ComboBox x:Name="ThemePicker" Width="115" ToolTip="{DynamicResource Theme}" SelectionChanged="ChangeTheme">
+      <ComboBoxItem Content="{DynamicResource SystemTheme}"/><ComboBoxItem Content="{DynamicResource Light}"/><ComboBoxItem Content="{DynamicResource Dark}"/>
+     </ComboBox>
+     <ComboBox x:Name="Languages" Width="115" Margin="8,0,15,0" ToolTip="{DynamicResource Language}" DisplayMemberPath="language" SelectionChanged="ChangeLanguage"/>
+     <ComboBox x:Name="Builds" Width="165" ToolTip="{Binding SelectedItem,RelativeSource={RelativeSource Self}}" SelectionChanged="SwitchBuild"/>
+     <Button Content="{DynamicResource Tools}" Click="PickTools" Margin="8,0,14,0" ToolTip="{DynamicResource ToolTip}"/>
+     <Button Content="{DynamicResource Open}" Click="PickSource" Style="{StaticResource Primary}"/>
+    </StackPanel>
+    <StackPanel Orientation="Horizontal">
+     <Border Background="#19C4A5" Width="32" Height="32" CornerRadius="8">
+      <Path Fill="#102C3A" Data="M0,0 L11,8 0,16 Z M13,0 H16 V16 H13 Z" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+     </Border>
+     <TextBlock Text="EncodeLab" FontWeight="SemiBold" FontSize="21" Margin="10,0" VerticalAlignment="Center"/>
+     <TextBlock Text="0.5.3" Opacity=".65" VerticalAlignment="Center"/>
+    </StackPanel>
+   </DockPanel>
+  </Border>
+  <Border DockPanel.Dock="Bottom" Padding="20,10" BorderBrush="#408094AD" BorderThickness="0,1,0,0">
+   <StackPanel>
+    <DockPanel x:Name="OutputPanel">
+     <Button Content="{DynamicResource Browse}" Click="Browse" DockPanel.Dock="Right" Margin="8,0,0,0"/>
+     <Button Content="{DynamicResource AutoName}" Click="ResetName" DockPanel.Dock="Right" Margin="8,0,0,0"/>
+     <TextBlock Text="{DynamicResource Destination}" Margin="0,0,12,0" VerticalAlignment="Center"/>
+     <TextBox x:Name="Output" TextChanged="OutputEdited" ToolTip="{DynamicResource FullNote}"/>
+    </DockPanel>
+    <DockPanel Margin="0,10,0,0">
+     <Button x:Name="StartButton" DockPanel.Dock="Right" Style="{StaticResource Primary}" MinWidth="148" Click="Full" Content="{DynamicResource Encode}"/>
+     <CheckBox x:Name="DetailsToggle" Content="{DynamicResource LiveDetails}" ToolTip="{DynamicResource LiveHint}" VerticalAlignment="Center" DockPanel.Dock="Right"/>
+     <Button x:Name="StopButton" DockPanel.Dock="Right" Margin="12,0" Click="Stop" Content="{DynamicResource Stop}"/>
+     <StackPanel VerticalAlignment="Center">
+      <TextBlock x:Name="Status" TextTrimming="CharacterEllipsis" ToolTip="{Binding Text,RelativeSource={RelativeSource Self}}"/>
+      <ProgressBar x:Name="Bar" Margin="0,6,0,0" Height="6" Foreground="#18AA91" Maximum="1"/>
+     </StackPanel>
+    </DockPanel>
+    <TextBlock x:Name="LiveLines" Visibility="Collapsed" FontSize="13" Margin="0,5,0,0" TextWrapping="Wrap" Typography.NumeralAlignment="Tabular"/>
+   </StackPanel>
+  </Border>
+  <ScrollViewer x:Name="BodyScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" CanContentScroll="False">
+   <Grid Height="{Binding ViewportHeight,ElementName=BodyScroll}">
+    <Grid.Style>
+     <Style TargetType="Grid">
+      <Setter Property="MinHeight" Value="580"/>
+      <Style.Triggers>
+       <DataTrigger Binding="{Binding IsVisible,ElementName=BenchmarkPanel}" Value="True">
+        <Setter Property="MinHeight" Value="705"/>
+       </DataTrigger>
+      </Style.Triggers>
+     </Style>
+    </Grid.Style>
+    <Grid.RowDefinitions>
+     <RowDefinition Height="Auto"/>
+     <RowDefinition Height="*"/>
+    </Grid.RowDefinitions>
+    <StackPanel Margin="20,12,20,0">
+    <Border Style="{StaticResource Card}">
+     <DockPanel>
+      <StackPanel DockPanel.Dock="Right" VerticalAlignment="Center" MaxWidth="315">
+       <TextBlock Text="{DynamicResource Metrics}" Style="{StaticResource Label}"/>
+       <TextBlock x:Name="Capabilities" FontSize="13" TextWrapping="Wrap"/>
+      </StackPanel>
+      <Button x:Name="MediaInfo" DockPanel.Dock="Right" Content="{DynamicResource MediaInfoButton}" Click="OpenMediaInfo" VerticalAlignment="Center" Margin="12,0,17,0" ToolTip="{DynamicResource ChangeMediaHint}">
+       <Button.ContextMenu>
+        <ContextMenu><MenuItem x:Name="MediaPickItem" Click="OpenMediaInfo"/></ContextMenu>
+       </Button.ContextMenu>
+      </Button>
+      <StackPanel SizeChanged="SourceResized">
+       <TextBlock x:Name="FileName" FontSize="19" FontWeight="SemiBold" Text="{DynamicResource Drop}" TextTrimming="CharacterEllipsis"/>
+       <TextBlock x:Name="Details" Opacity=".78" FontSize="13" Text="{DynamicResource Intro}" TextTrimming="CharacterEllipsis" Margin="0,4,0,0"/>
+      </StackPanel>
+     </DockPanel>
+    </Border>
+    <Border Style="{StaticResource Card}">
+     <StackPanel x:Name="Options">
+      <Grid>
+       <Grid.ColumnDefinitions><ColumnDefinition Width="1.4*"/><ColumnDefinition/><ColumnDefinition Width=".9*"/><ColumnDefinition Width="1.7*"/><ColumnDefinition Width=".85*"/></Grid.ColumnDefinitions>
+       <StackPanel Margin="0,0,12,0">
+        <TextBlock Text="{DynamicResource Encoder}" Style="{StaticResource Label}"/>
+        <ComboBox x:Name="Codec" SelectionChanged="CodecChanged" MaxDropDownHeight="350"/>
+       </StackPanel>
+       <StackPanel x:Name="SpeedArea" Grid.Column="1" Margin="0,0,12,0">
+        <TextBlock x:Name="SpeedLabel" Text="{DynamicResource Preset}" Style="{StaticResource Label}"/>
+        <ComboBox x:Name="Speed" SelectionChanged="SettingChanged"/>
+        <Button x:Name="SpeedMenu" Visibility="Collapsed" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Click="OpenSpeeds" MinHeight="33">
+         <DockPanel><Path DockPanel.Dock="Right" Data="M0,0 L5,5 L10,0" Stroke="{Binding Foreground,ElementName=SpeedMenu}" StrokeThickness="1.4" VerticalAlignment="Center"/>
+          <TextBlock x:Name="PresetName" VerticalAlignment="Center"/></DockPanel>
+        </Button>
+        <Popup x:Name="PickSpeeds" PlacementTarget="{Binding ElementName=SpeedMenu}" Placement="Bottom" StaysOpen="False" AllowsTransparency="True">
+         <Border Background="#17283D" CornerRadius="8" Padding="14" MinWidth="250" BorderBrush="#55728D" BorderThickness="1">
+          <StackPanel>
+           <TextBlock Foreground="White" FontWeight="SemiBold" Text="{DynamicResource CheckTip}" Margin="0,0,0,8"/>
+           <ScrollViewer MaxHeight="340" VerticalScrollBarVisibility="Auto"><StackPanel x:Name="SpeedList"/></ScrollViewer>
+           <Button Content="{DynamicResource Done}" Click="CloseSpeeds" HorizontalAlignment="Right" Style="{StaticResource Primary}" Margin="0,8,0,0"/>
+          </StackPanel>
+         </Border>
+        </Popup>
+       </StackPanel>
+       <StackPanel x:Name="QualityArea" Grid.Column="2" Margin="0,0,12,0">
+        <TextBlock x:Name="QualityLabel" Style="{StaticResource Label}"/>
+        <TextBox x:Name="Crf" ToolTip="{DynamicResource Hint}" TextChanged="Edited"/>
+       </StackPanel>
+       <StackPanel Grid.Column="3" Margin="0,0,12,0">
+        <TextBlock Text="{DynamicResource Starts}" Style="{StaticResource Label}"/>
+        <TextBox x:Name="Offset" TextChanged="IntervalsEdited" ToolTip="{DynamicResource StartsTip}"/>
+       </StackPanel>
+       <StackPanel Grid.Column="4">
+        <TextBlock Text="{DynamicResource Length}" Style="{StaticResource Label}"/>
+        <TextBox x:Name="Seconds" TextChanged="IntervalsEdited"/>
+       </StackPanel>
+      </Grid>
+      <DockPanel Margin="0,8,0,10">
+       <Button DockPanel.Dock="Right" x:Name="AddQueueTop" Content="{DynamicResource Enqueue}" Click="Enqueue" Margin="8,0,0,0"/>
+       <Button DockPanel.Dock="Right" Content="{DynamicResource Rescan}" Click="Rescan"/>
+       <TextBlock x:Name="Reason" Opacity=".82" TextWrapping="Wrap" VerticalAlignment="Center" FontSize="13"/>
+      </DockPanel>
+      <Border BorderThickness="0,1,0,0" BorderBrush="#408094AD" Padding="0,10,0,0">
+       <Grid>
+        <Grid.ColumnDefinitions><ColumnDefinition Width="1.25*"/><ColumnDefinition/><ColumnDefinition Width=".6*"/><ColumnDefinition Width="1.2*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+        <StackPanel x:Name="TestArea" Margin="0,0,12,0">
+         <TextBlock Text="{DynamicResource Presets}" Style="{StaticResource Label}"/>
+         <TextBlock x:Name="SpeedSummary" TextWrapping="Wrap" Visibility="Collapsed" VerticalAlignment="Center" Margin="0,6,0,0"/>
+         <TextBox x:Name="TestSpeeds" TextChanged="Edited" ToolTip="{DynamicResource MultiTip}"/>
+        </StackPanel>
+        <StackPanel x:Name="ValuesArea" Grid.Column="1" Margin="0,0,12,0">
+         <TextBlock x:Name="TestLabel" Style="{StaticResource Label}"/>
+         <TextBox x:Name="TestValues" TextChanged="Edited" ToolTip="{DynamicResource MultiTip}"/>
+        </StackPanel>
+        <StackPanel Grid.Column="2" Margin="0,0,10,0">
+         <TextBlock Text="{DynamicResource Jobs}" Style="{StaticResource Label}"/>
+         <ComboBox x:Name="Jobs" ToolTip="{DynamicResource Parallel}" SelectionChanged="SettingChanged"/>
+        </StackPanel>
+        <TextBlock x:Name="Workload" Grid.Column="3" TextWrapping="Wrap" FontSize="13" VerticalAlignment="Center" Margin="3,0,8,0"/>
+        <StackPanel Grid.Column="4" Orientation="Horizontal" VerticalAlignment="Bottom">
+         <Button x:Name="SingleButton" ToolTip="{DynamicResource SingleTip}" Content="{DynamicResource Single}" Click="Single" Margin="0,0,8,0"/>
+         <Button x:Name="BatchButton" ToolTip="{DynamicResource BatchTip}" Content="{DynamicResource Batch}" Click="Batch" Style="{StaticResource Primary}"/>
+        </StackPanel>
+       </Grid>
+      </Border>
+     </StackPanel>
+    </Border>
+    </StackPanel>
+    <TabControl x:Name="Tabs" FontSize="13" Grid.Row="1" Margin="20,0,20,6" VerticalContentAlignment="Stretch">
+     <TabItem Header="{DynamicResource Trial}">
+      <DockPanel Margin="6">
+       <DockPanel DockPanel.Dock="Top" Margin="0,0,0,7">
+        <Button x:Name="ClearButton" DockPanel.Dock="Right" Click="ClearHistory" Content="{DynamicResource Clear}"/>
+        <Button x:Name="ExportButton" DockPanel.Dock="Right" Content="{DynamicResource Export}" Margin="8,0" Click="ChooseExport">
+         <Button.ContextMenu><ContextMenu>
+          <MenuItem x:Name="ExportAll" Click="ExportHistory"/>
+          <MenuItem x:Name="ExportSelected" Click="ExportHistory"/>
+         </ContextMenu></Button.ContextMenu>
+        </Button>
+        <CheckBox x:Name="FitColumns" ToolTip="{DynamicResource HelpFit}" Content="{DynamicResource AutoColumns}" DockPanel.Dock="Right" Margin="10,0,4,0" VerticalAlignment="Center" Checked="ChangeFit" Unchecked="ChangeFit"/>
+        <ComboBox x:Name="Metric" DockPanel.Dock="Right" Width="113" Margin="8,0" SelectionChanged="MetricChanged" ToolTip="{DynamicResource MetricTip}"/>
+        <TextBlock DockPanel.Dock="Left" Text="{DynamicResource Search}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+        <TextBox x:Name="SearchBox" TextChanged="SearchChanged" ToolTip="{DynamicResource SearchTip}"/>
+       </DockPanel>
+       <DockPanel DockPanel.Dock="Bottom" Margin="0,7,0,0">
+        <Button DockPanel.Dock="Right" x:Name="ApplyButton" Click="Apply" Content="{DynamicResource Use}"/>
+        <Button DockPanel.Dock="Right" x:Name="CompareButton" Click="Compare" Content="{DynamicResource Compare}" ToolTip="{DynamicResource CompareTip}" Margin="0,0,8,0"/>
+        <Button DockPanel.Dock="Right" x:Name="RevealButton" Click="Reveal" Content="{DynamicResource Show}" Margin="0,0,8,0"/>
+        <TextBlock DockPanel.Dock="Left" Text="{DynamicResource Target}" VerticalAlignment="Center" Margin="0,0,6,0"/>
+        <TextBox x:Name="Threshold" Width="70" DockPanel.Dock="Left"/>
+        <Button x:Name="SuggestButton" DockPanel.Dock="Left" Click="Recommend" Content="{DynamicResource Recommend}" ToolTip="{DynamicResource How}" Margin="8,0"/>
+        <TextBlock x:Name="Summary" ToolTip="{DynamicResource RunHelp}" FontSize="12" VerticalAlignment="Center" TextWrapping="Wrap" Margin="2,0,8,0"/>
+       </DockPanel>
+       <DataGrid x:Name="Results" IsReadOnly="True" AutoGenerateColumns="False" SelectionMode="Extended" SelectionUnit="FullRow" ColumnHeaderStyle="{StaticResource SortHeader}" SelectionChanged="Selected" SizeChanged="GridChanged" Loaded="GridReady"
+        HeadersVisibility="Column" RowHeight="29" ColumnHeaderHeight="31" CanUserReorderColumns="False" CanUserResizeRows="False"
+        GridLinesVisibility="None" CanUserAddRows="False" EnableRowVirtualization="True" CanUserResizeColumns="True" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto">
+        <DataGrid.Columns>
+         <DataGridTextColumn Binding="{Binding FileLabel}" SortMemberPath="FileLabel" Width="156" ElementStyle="{StaticResource CellText}"/>
+         <DataGridTextColumn Binding="{Binding Interval}" SortMemberPath="Clip.Start" Width="104" ElementStyle="{StaticResource CellText}"/>
+         <DataGridTextColumn Binding="{Binding Profile.Encoder}" SortMemberPath="Profile.Encoder" Width="110" ElementStyle="{StaticResource CellText}"/>
+         <DataGridTextColumn Binding="{Binding Profile.Preset}" SortMemberPath="Profile.Preset" Width="79" ElementStyle="{StaticResource CellText}"/>
+         <DataGridTextColumn Binding="{Binding Setting}" SortMemberPath="Profile.Crf" Width="88" ElementStyle="{StaticResource CellText}"/>
+         <DataGridTextColumn Binding="{Binding Scores.Vmaf,StringFormat=F2,FallbackValue=—,TargetNullValue=—}" SortMemberPath="Scores.Vmaf" Width="109" ElementStyle="{StaticResource CellText}"/>
+         <DataGridTextColumn Binding="{Binding Scores.P1,StringFormat=F2,FallbackValue=—,TargetNullValue=—}" SortMemberPath="Scores.P1" Width="90" ElementStyle="{StaticResource P1Text}"/>
+         <DataGridTextColumn Binding="{Binding Scores.P5,StringFormat=F2,FallbackValue=—,TargetNullValue=—}" SortMemberPath="Scores.P5" Width="90" ElementStyle="{StaticResource P5Text}"/>
+         <DataGridTextColumn Binding="{Binding Scores.Ssim,StringFormat=F5,FallbackValue=—,TargetNullValue=—}" SortMemberPath="Scores.Ssim" Width="84" ElementStyle="{StaticResource CellText}"/>
+         <DataGridTextColumn Binding="{Binding Scores.Psnr,StringFormat=F2,FallbackValue=—,TargetNullValue=—}" SortMemberPath="Scores.Psnr" Width="76" ElementStyle="{StaticResource CellText}"/>
+         <DataGridTextColumn Binding="{Binding MiB,StringFormat=F3,FallbackValue=—,TargetNullValue=—}" SortMemberPath="MiB" Width="95" ElementStyle="{StaticResource CellText}"/>
+         <DataGridTextColumn Binding="{Binding Seconds,StringFormat=F2,FallbackValue=—,TargetNullValue=—}" SortMemberPath="Seconds" Width="85" ElementStyle="{StaticResource CellText}"/>
+         <DataGridTextColumn Binding="{Binding Jobs}" SortMemberPath="Jobs" Width="65" ElementStyle="{StaticResource CellText}"/>
+         <DataGridTextColumn Binding="{Binding Stamp}" SortMemberPath="When" Width="158" ElementStyle="{StaticResource CellText}"/>
+         <DataGridTextColumn Binding="{Binding Build}" SortMemberPath="Build" Width="98" ElementStyle="{StaticResource CellText}"/>
+         <DataGridTextColumn Binding="{Binding FileName}" SortMemberPath="FileName" Width="175" ElementStyle="{StaticResource CellText}"/>
+        </DataGrid.Columns>
+       </DataGrid>
+      </DockPanel>
+     </TabItem>
+     <TabItem Header="{DynamicResource Profiles}">
+      <DockPanel Margin="10" x:Name="ProfilesPane">
+       <StackPanel DockPanel.Dock="Top">
+        <DockPanel>
+         <Button DockPanel.Dock="Right" Margin="8,0,0,0" Content="{DynamicResource Delete}" Click="DeleteProfile"/>
+         <Button DockPanel.Dock="Right" Margin="8,0,0,0" Content="{DynamicResource Load}" Click="LoadProfile"/>
+         <ComboBox DockPanel.Dock="Right" Width="220" Margin="14,0,0,0" x:Name="Saved"/>
+         <Button DockPanel.Dock="Right" Content="{DynamicResource SaveProfile}" Margin="8,0,0,0" Click="SaveProfile"/>
+         <TextBox x:Name="ProfileName" ToolTip="{DynamicResource NameTip}"/>
+        </DockPanel>
+        <TextBlock Margin="0,12,0,5" FontWeight="SemiBold" Text="{DynamicResource Extra}"/>
+        <TextBox x:Name="Extra" TextChanged="Edited" ToolTip="{DynamicResource OptionsTip}"/>
+        <TextBlock Text="{DynamicResource OptionsTip}" Margin="0,4,0,8" Opacity=".78" TextWrapping="Wrap"/>
+       </StackPanel>
+       <TextBox x:Name="HelpText" FontFamily="Consolas" FontSize="13" IsReadOnly="True" VerticalContentAlignment="Top" VerticalScrollBarVisibility="Auto" TextWrapping="Wrap"/>
+      </DockPanel>
+     </TabItem>
+     <TabItem Header="{DynamicResource Queue}" x:Name="QueueTab">
+      <DockPanel Margin="8" x:Name="QueuePane">
+       <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+        <Button Content="{DynamicResource RunQueue}" DockPanel.Dock="Right" Click="RunQueue" Style="{StaticResource Primary}"/>
+        <Button Content="{DynamicResource Enqueue}" Click="Enqueue" Margin="0,0,8,0"/>
+        <Button Content="{DynamicResource Remove}" Click="RemoveJob" Margin="0,0,8,0"/>
+        <Button Content="↑" Click="MoveUp" Margin="0,0,5,0"/><Button Content="↓" Click="MoveDown" Margin="0,0,8,0"/>
+        <TextBlock VerticalAlignment="Center" x:Name="QueueCount"/>
+       </DockPanel>
+       <TextBlock DockPanel.Dock="Bottom" Margin="0,6,0,0" TextWrapping="Wrap" Text="{DynamicResource QueueTip}"/>
+       <ListBox x:Name="QueueList" ScrollViewer.HorizontalScrollBarVisibility="Disabled" HorizontalContentAlignment="Stretch">
+        <ListBox.ItemTemplate><DataTemplate>
+         <StackPanel Margin="4">
+          <TextBlock FontWeight="SemiBold" Text="{Binding Description}" TextWrapping="Wrap"/>
+          <TextBlock Text="{Binding SourcePath}" TextTrimming="CharacterEllipsis" ToolTip="{Binding SourcePath}"/>
+          <TextBlock Text="{Binding Target}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Target}"/>
+          <TextBlock Text="{Binding Build}" Opacity=".75" TextTrimming="CharacterEllipsis"/>
+         </StackPanel>
+        </DataTemplate></ListBox.ItemTemplate>
+       </ListBox>
+      </DockPanel>
+     </TabItem>
+     <TabItem Header="{DynamicResource Match}">
+      <DockPanel Margin="8" x:Name="MatchPane">
+       <StackPanel DockPanel.Dock="Top">
+        <TextBlock Text="{DynamicResource MatchTip}" TextWrapping="Wrap" Margin="0,0,0,8"/>
+        <DockPanel>
+         <Button DockPanel.Dock="Right" Content="{DynamicResource RunMatch}" Click="RunMatch" Style="{StaticResource Primary}"/>
+         <Button Content="{DynamicResource AddCandidate}" Click="AddCandidate" Margin="0,0,8,0"/>
+         <Button Content="{DynamicResource Remove}" Click="RemoveCandidate" Margin="0,0,20,0"/>
+         <ComboBox Width="105" x:Name="MatchMetric" SelectionChanged="MatchMetricChanged"/>
+         <TextBlock Text="{DynamicResource Target}" VerticalAlignment="Center" Margin="10,0,6,0"/>
+         <TextBox Width="75" x:Name="MatchTarget" HorizontalAlignment="Left"/>
+        </DockPanel>
+       </StackPanel>
+       <Grid Margin="0,8,0,0">
+        <Grid.RowDefinitions><RowDefinition Height="2*"/><RowDefinition Height="3*"/></Grid.RowDefinitions>
+        <ListBox x:Name="Candidates" DisplayMemberPath="Label" ScrollViewer.HorizontalScrollBarVisibility="Auto"/>
+        <TextBox Grid.Row="1" Margin="0,7,0,0" x:Name="Report" FontFamily="Consolas" FontSize="13" IsReadOnly="True" VerticalContentAlignment="Top" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"/>
+       </Grid>
+      </DockPanel>
+     </TabItem>
+     <TabItem Header="{DynamicResource Plot}" x:Name="ChartsTab">
+      <DockPanel Margin="8">
+       <DockPanel DockPanel.Dock="Top" Margin="0,0,0,7">
+        <Button DockPanel.Dock="Right" x:Name="PlotButton" Content="{DynamicResource MakePlot}" Style="{StaticResource Primary}" Click="MakePlot"/>
+        <ComboBox x:Name="PlotMode" Width="184" SelectionChanged="PlotOption"/>
+        <ComboBox x:Name="PlotMetric" Width="108" Margin="8,0" SelectionChanged="PlotOption"/>
+        <StackPanel x:Name="FloorPanel" Orientation="Horizontal" Visibility="Collapsed">
+         <TextBlock Text="{DynamicResource Target}" VerticalAlignment="Center" Margin="4,0"/>
+         <TextBox x:Name="PlotFloor" Width="65" Margin="0,0,10,0" TextChanged="FloorChanged"/>
+        </StackPanel>
+        <TextBlock x:Name="PlotHint" Text="{DynamicResource PlotTip}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip="{Binding Text,RelativeSource={RelativeSource Self}}" FontSize="12"/>
+       </DockPanel>
+       <TextBlock x:Name="PlotWarning" DockPanel.Dock="Top" FontWeight="SemiBold" Visibility="Collapsed" Margin="0,0,0,4" TextWrapping="Wrap"/>
+       <TextBlock DockPanel.Dock="Bottom" x:Name="Readout" Margin="0,6,0,0" FontSize="12" FontWeight="SemiBold" TextWrapping="Wrap"/>
+       <Border Background="#101E32" CornerRadius="8" Padding="9">
+        <Grid>
+         <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="0.40*" MinWidth="225" MaxWidth="355"/></Grid.ColumnDefinitions>
+         <Canvas x:Name="Chart" ClipToBounds="True" Background="Transparent" MouseMove="InspectPoint" SizeChanged="ResizePlot"/>
+         <ScrollViewer Grid.Column="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Margin="8,0,0,0">
+          <StackPanel x:Name="Legend"/>
+         </ScrollViewer>
+        </Grid>
+       </Border>
+      </DockPanel>
+     </TabItem>
+     <TabItem x:Name="LogTab" Header="{DynamicResource Log}">
+      <DockPanel Margin="6">
+       <Button DockPanel.Dock="Bottom" Click="Copy" Content="{DynamicResource Copy}" HorizontalAlignment="Right" Margin="0,6,0,0"/>
+       <TextBox x:Name="Activity" FontFamily="Consolas" FontSize="12" IsReadOnly="True" VerticalContentAlignment="Top" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"/>
+      </DockPanel>
+     </TabItem>
+     <TabItem x:Name="EncoderTab" Header="{DynamicResource Encoders}">
+      <Grid Margin="6">
+       <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+       <DockPanel Margin="0,0,0,7">
+        <StackPanel x:Name="TestPane" Orientation="Horizontal">
+         <Button Click="HardwareTest" Content="{DynamicResource TestHardware}" ToolTip="{DynamicResource HwTip}"/>
+         <Button Click="Benchmark" Content="{DynamicResource Benchmark}" ToolTip="{DynamicResource BenchTip}" Margin="8,0,12,0"/>
+        </StackPanel>
+        <CheckBox x:Name="ReportToggle" DockPanel.Dock="Right" Content="{DynamicResource ShowReport}" VerticalAlignment="Center"
+                  Margin="12,0,0,0" Visibility="Collapsed" Checked="ToggleReport" Unchecked="ToggleReport"/>
+        <TextBlock Text="{DynamicResource BenchHelp}" TextWrapping="Wrap" VerticalAlignment="Center" FontSize="12"/>
+       </DockPanel>
+       <Grid x:Name="EncoderWorkspace" Grid.Row="1" SizeChanged="ReportSizeChanged">
+        <Grid.ColumnDefinitions><ColumnDefinition x:Name="InventoryColumn" Width="3*"/><ColumnDefinition x:Name="ReportColumn" Width="2*"/></Grid.ColumnDefinitions>
+        <Grid x:Name="BenchmarkPanel" Visibility="Collapsed" Typography.NumeralAlignment="Tabular">
+         <Grid.Resources>
+          <Style x:Key="BenchLabel" TargetType="TextBlock" BasedOn="{StaticResource LongText}">
+           <Setter Property="Margin" Value="12,0"/><Setter Property="FontSize" Value="14"/>
+          </Style>
+          <Style x:Key="BenchNumber" TargetType="TextBlock" BasedOn="{StaticResource BenchLabel}">
+           <Setter Property="TextAlignment" Value="Right"/>
+          </Style>
+          <Style x:Key="BenchSpeed" TargetType="TextBlock" BasedOn="{StaticResource BenchNumber}">
+           <Setter Property="FontWeight" Value="SemiBold"/>
+           <Setter Property="ToolTip" Value="{DynamicResource BenchSpeedHelp}"/>
+          </Style>
+          <Style x:Key="BenchHeading" TargetType="DataGridColumnHeader" BasedOn="{StaticResource SortHeader}">
+           <Setter Property="FontSize" Value="13"/>
+          </Style>
+          <Style x:Key="BenchRight" TargetType="DataGridColumnHeader" BasedOn="{StaticResource BenchHeading}">
+           <Setter Property="HorizontalContentAlignment" Value="Right"/>
+          </Style>
+         </Grid.Resources>
+         <Grid.RowDefinitions>
+          <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/>
+         </Grid.RowDefinitions>
+         <DockPanel Margin="3,1,2,8">
+          <Button x:Name="CopyBenchmark" DockPanel.Dock="Right" Content="{DynamicResource CopyReportText}" Margin="10,0,0,0"
+           Click="CopyBenchmarkClick" VerticalAlignment="Center" ToolTip="{DynamicResource BenchCopyTip}"/>
+          <StackPanel>
+           <TextBlock x:Name="BenchProfile" Style="{StaticResource LongText}" FontWeight="SemiBold" FontSize="16"/>
+           <TextBlock x:Name="BenchSourceLine" Style="{StaticResource LongText}" FontSize="13" Margin="5,3,0,0" Opacity=".85"/>
+          </StackPanel>
+         </DockPanel>
+         <StackPanel Grid.Row="1">
+          <ItemsControl x:Name="BenchMedians" IsTabStop="False">
+           <ItemsControl.ItemTemplate>
+            <DataTemplate>
+             <Border CornerRadius="5" Margin="0,0,0,4" Padding="12,6" BorderBrush="#5515A992" BorderThickness="1" Background="#1715A992">
+              <Grid>
+               <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="1.75*"/><ColumnDefinition Width="1.1*"/><ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="1.4*"/><ColumnDefinition Width="1.1*"/>
+               </Grid.ColumnDefinitions>
+               <TextBlock Text="{Binding Label}" FontWeight="SemiBold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip="{Binding Label}"/>
+               <TextBlock Grid.Column="1" Text="{Binding Elapsed}" HorizontalAlignment="Right" VerticalAlignment="Center" FontSize="14"/>
+               <TextBlock Grid.Column="2" Text="{Binding Fps}" HorizontalAlignment="Right" VerticalAlignment="Center" FontSize="14"/>
+               <TextBlock Grid.Column="3" Text="{Binding Speed}" ToolTip="{DynamicResource BenchSpeedHelp}" HorizontalAlignment="Right" FontSize="17" FontWeight="SemiBold" VerticalAlignment="Center"/>
+               <TextBlock Grid.Column="4" Text="{Binding Size}" HorizontalAlignment="Right" VerticalAlignment="Center" FontSize="14"/>
+              </Grid>
+             </Border>
+            </DataTemplate>
+           </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <DockPanel Margin="7,1,6,7">
+           <TextBlock x:Name="BenchDelta" DockPanel.Dock="Right" FontWeight="SemiBold" Margin="6,0,0,0" ToolTip="{DynamicResource DeltaTip}"/>
+           <TextBlock x:Name="BenchStatus" TextTrimming="CharacterEllipsis" ToolTip="{Binding Text,RelativeSource={RelativeSource Self}}"/>
+          </DockPanel>
+         </StackPanel>
+         <DataGrid x:Name="BenchmarkTable" Grid.Row="2" AutoGenerateColumns="False" IsReadOnly="True" SelectionUnit="FullRow"
+          HeadersVisibility="Column" GridLinesVisibility="Horizontal" HorizontalGridLinesBrush="#328295AD" CanUserResizeColumns="False"
+          AlternatingRowBackground="#0F8295AD" CanUserReorderColumns="False" CanUserResizeRows="False" CanUserAddRows="False"
+          RowHeight="34" ColumnHeaderHeight="34" ColumnHeaderStyle="{StaticResource BenchHeading}" ClipboardCopyMode="IncludeHeader"
+          HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
+          <DataGrid.Columns>
+           <DataGridTextColumn Binding="{Binding Entry.Number}" SortMemberPath="Entry.Number" Width="0.65*" MinWidth="72" ElementStyle="{StaticResource BenchLabel}"/>
+           <DataGridTextColumn Binding="{Binding Display}" SortMemberPath="Display" Width="1.1*" MinWidth="104" ElementStyle="{StaticResource BenchLabel}"/>
+           <DataGridTextColumn Binding="{Binding Entry.TimeText}" SortMemberPath="Entry.Seconds" HeaderStyle="{StaticResource BenchRight}" Width="1.1*" MinWidth="104" ElementStyle="{StaticResource BenchNumber}"/>
+           <DataGridTextColumn Binding="{Binding Entry.FpsText}" SortMemberPath="Entry.Fps" HeaderStyle="{StaticResource BenchRight}" Width="1*" MinWidth="92" ElementStyle="{StaticResource BenchNumber}"/>
+           <DataGridTextColumn Binding="{Binding Entry.SpeedText}" SortMemberPath="Entry.Speed" HeaderStyle="{StaticResource BenchRight}" Width="1.4*" MinWidth="152" ElementStyle="{StaticResource BenchSpeed}"/>
+           <DataGridTextColumn Binding="{Binding Entry.SizeText}" SortMemberPath="Entry.MiB" HeaderStyle="{StaticResource BenchRight}" Width="1.1*" MinWidth="115" ElementStyle="{StaticResource BenchNumber}"/>
+          </DataGrid.Columns>
+         </DataGrid>
+        </Grid>
+        <TextBox x:Name="ValidationReport" Visibility="Collapsed" HorizontalScrollBarVisibility="Disabled" Grid.Column="1" Margin="8,0,0,0" FontFamily="Consolas" FontSize="12" IsReadOnly="True" VerticalContentAlignment="Top" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto"/>
+        <TextBox x:Name="EncoderInfo" Grid.ColumnSpan="2" FontFamily="Consolas" FontSize="12" IsReadOnly="True"
+                 VerticalContentAlignment="Top" TextWrapping="Wrap" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto"/>
+       </Grid>
+      </Grid>
+     </TabItem>
+    </TabControl>
+   </Grid>
+  </ScrollViewer>
+ </DockPanel>
+</Window>
