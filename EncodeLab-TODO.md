@@ -13,6 +13,8 @@ Checked items are implemented. Open items track planned work and verification.
 
 ## Next improvements
 
+- [ ] **Recover saved paths when running from a network share.** Detect UNC and mapped-drive launches. Check paths in the background and show the original location with Retry and Browse when unavailable. Store relative paths for samples inside the portable folder. Let users confirm a per-PC folder mapping to relink older history in bulk, preserving subfolders and the original PC's paths. Prompt for a trusted FFmpeg and ffprobe location on each PC if unavailable. Test from two PCs and with a disconnected share.
+
 - [ ] Add **Show supported encoders only** beside the video encoder selector. Keep software encoders visible and offer a way to show all detected hardware encoders.
   - [ ] Run a short local test for each hardware encoder when selecting a new FFmpeg build. Reuse **Check GPU presets** results and refresh the dropdown after a scan.
   - [ ] Cache results per FFmpeg build, GPU and driver. Refresh when any of these change and provide a manual rescan.
