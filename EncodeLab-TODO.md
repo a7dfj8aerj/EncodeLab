@@ -1,10 +1,24 @@
-# EncodeLab · To do
+# EncodeLab · Version history and to-do list
+
+Checked items are implemented. Open items track planned work and verification.
+
+## Documentation
+
+- [x] Keep the README focused on setup and the first comparison. Record version changes here and keep detailed instructions in the [user guide](GUIDE.md).
 
 ## 0.6.0 preview
 
 - [x] Add numeric filters, color scales, sample and folder shortcuts, CSV, multi-preset candidates and deterministic recommendations with clip and run scope.
 - [x] Include the 0.5.4 and 0.5.5 column controls in the GitHub source.
 - [ ] Check the new sample links, slider dragging, selected row contrast, saved column layouts and CSV import in Excel on Windows.
+
+## 0.5.5 preview
+
+- [x] Add visibility checkboxes, editable widths and a reset option for Sample history and benchmark columns. Remember each table’s layout.
+
+## 0.5.4 preview
+
+- [x] Allow manual column widths narrower than the Sample history headers.
 
 ## 0.5.3 preview
 
