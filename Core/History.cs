@@ -4,7 +4,7 @@ using System.Text.Json.Serialization;
 namespace EncodeLab.Core;
 
 public record Entry(string RunId,DateTime When,string Source,string Build,Clip Clip,Profile Profile,
-                    string FileName,long Bytes,double Seconds,Quality? Scores,int Jobs,int PlannedClips=1,string? Scorer=null)
+                    string FileName,long Bytes,double Seconds,Quality? Scores,int Jobs,int PlannedClips=1,string? Scorer=null,string? RelativeSample=null,string? RelativeSource=null)
 {
     public double? Metric(string name)=>name switch {
         "VMAF P1"=>Scores?.P1,"VMAF P5"=>Scores?.P5,"SSIM"=>Scores?.Ssim,"PSNR"=>Scores?.Psnr,_=>Scores?.Vmaf};
@@ -24,6 +24,9 @@ public static class History
     public static void Append(string path,Entry e)
     {
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        var root=Directory.GetParent(Path.GetDirectoryName(Path.GetFullPath(path))!)!.FullName;
+        string? Relative(string file)=>Path.IsPathFullyQualified(file)&&file.StartsWith(root+Path.DirectorySeparatorChar,StringComparison.OrdinalIgnoreCase)?Path.GetRelativePath(root,file):null;
+        e=e with{RelativeSample=Relative(e.FileName),RelativeSource=Relative(e.Source)};
         File.AppendAllText(path,JsonSerializer.Serialize(e,Options)+Environment.NewLine);
     }
     public static IEnumerable<Entry> Read(string path)
@@ -34,7 +37,11 @@ public static class History
             Entry? item;
             try { item=JsonSerializer.Deserialize<Entry>(line,Options); }
             catch(JsonException){continue;}
-            if(item is {Profile:not null,Source:not null,Clip:not null,Build:not null,FileName:not null,RunId:not null})yield return item;
+            if(item is {Profile:not null,Source:not null,Clip:not null,Build:not null,FileName:not null,RunId:not null}){
+                var root=Directory.GetParent(Path.GetDirectoryName(Path.GetFullPath(path))!)!.FullName;
+                string Expand(string? relative,string original)=>relative!=null&&!Path.IsPathRooted(relative)&&!relative.Split('/','\\').Contains("..")?Path.Combine(root,relative):original;
+                yield return item with{FileName=Expand(item.RelativeSample,item.FileName),Source=Expand(item.RelativeSource,item.Source)};
+            }
         }
     }
 

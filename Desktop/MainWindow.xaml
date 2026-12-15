@@ -1,5 +1,5 @@
 <Window xmlns:local="clr-namespace:EncodeLab.Desktop" x:Class="EncodeLab.Desktop.MainWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
- xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="EncodeLab   ·   0.6.0" Icon="Assets/EncodeLab.ico"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="EncodeLab   ·   0.7.0" Icon="Assets/EncodeLab.ico"
  Width="1160" Height="890" MinWidth="960" MinHeight="650" WindowStartupLocation="CenterScreen"
  UseLayoutRounding="True" FontFamily="Segoe UI" FontSize="14" AllowDrop="True"
  PreviewDragOver="Dragging" Drop="Dropped" Closing="ClosingWindow" Loaded="OnLoaded">
@@ -129,7 +129,7 @@
       <Path Fill="#102C3A" Data="M0,0 L11,8 0,16 Z M13,0 H16 V16 H13 Z" HorizontalAlignment="Center" VerticalAlignment="Center"/>
      </Border>
      <TextBlock Text="EncodeLab" FontWeight="SemiBold" FontSize="21" Margin="10,0" VerticalAlignment="Center"/>
-     <TextBlock Text="0.6.0" Opacity=".65" VerticalAlignment="Center"/>
+     <TextBlock Text="0.7.0" Opacity=".65" VerticalAlignment="Center"/>
     </StackPanel>
    </DockPanel>
   </Border>
@@ -192,7 +192,7 @@
       <Grid>
        <Grid.ColumnDefinitions><ColumnDefinition Width="1.4*"/><ColumnDefinition/><ColumnDefinition Width=".9*"/><ColumnDefinition Width="1.7*"/><ColumnDefinition Width=".85*"/></Grid.ColumnDefinitions>
        <StackPanel Margin="0,0,12,0">
-        <TextBlock Text="{DynamicResource Encoder}" Style="{StaticResource Label}"/>
+        <DockPanel><CheckBox DockPanel.Dock="Right" x:Name="SupportedOnly" Content="{DynamicResource Supported}" Click="FilterCodecs"/><TextBlock Text="{DynamicResource Encoder}" Style="{StaticResource Label}"/></DockPanel>
         <ComboBox x:Name="Codec" SelectionChanged="CodecChanged" MaxDropDownHeight="350"/>
        </StackPanel>
        <StackPanel x:Name="SpeedArea" Grid.Column="1" Margin="0,0,12,0">
@@ -261,6 +261,8 @@
       <DockPanel Margin="6">
        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,7">
         <Button x:Name="ClearButton" DockPanel.Dock="Right" Click="ClearHistory" Content="{DynamicResource Clear}"/>
+        <Button DockPanel.Dock="Right" Content="{DynamicResource ImportList}" Click="ImportRows"/>
+        <Button DockPanel.Dock="Right" Content="{DynamicResource Relink}" Click="Relink"/>
         <Button x:Name="ExportButton" DockPanel.Dock="Right" Content="{DynamicResource Export}" Margin="8,0" Click="ChooseExport">
          <Button.ContextMenu><ContextMenu>
           <MenuItem x:Name="ExportAll" Click="ExportHistory"/>
@@ -341,7 +343,7 @@
         <ListBox.ItemTemplate><DataTemplate>
          <StackPanel Margin="4">
           <TextBlock FontWeight="SemiBold" Text="{Binding Description}" TextWrapping="Wrap"/>
-          <TextBlock Text="{Binding SourcePath}" TextTrimming="CharacterEllipsis" ToolTip="{Binding SourcePath}"/>
+          <TextBlock Text="{Binding Audio}"/><TextBlock Text="{Binding SourcePath}" TextTrimming="CharacterEllipsis" ToolTip="{Binding SourcePath}"/>
           <TextBlock Text="{Binding Target}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Target}"/>
           <TextBlock Text="{Binding Build}" Opacity=".75" TextTrimming="CharacterEllipsis"/>
          </StackPanel>
@@ -382,11 +384,12 @@
         <TextBlock x:Name="PlotHint" Text="{DynamicResource PlotTip}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip="{Binding Text,RelativeSource={RelativeSource Self}}" FontSize="12"/>
        </DockPanel>
        <TextBlock x:Name="PlotWarning" DockPanel.Dock="Top" FontWeight="SemiBold" Visibility="Collapsed" Margin="0,0,0,4" TextWrapping="Wrap"/>
+       <DockPanel DockPanel.Dock="Bottom"><Button DockPanel.Dock="Right" Content="{DynamicResource ResetView}" Click="HomeView"/><TextBlock Text="{DynamicResource PositionLabel}"/><Slider x:Name="Pan" Maximum="1" ValueChanged="SlideView"/></DockPanel>
        <TextBlock DockPanel.Dock="Bottom" x:Name="Readout" Margin="0,6,0,0" FontSize="12" FontWeight="SemiBold" TextWrapping="Wrap"/>
        <Border Background="#101E32" CornerRadius="8" Padding="9">
         <Grid>
          <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="0.40*" MinWidth="225" MaxWidth="355"/></Grid.ColumnDefinitions>
-         <Canvas x:Name="Chart" ClipToBounds="True" Background="Transparent" MouseMove="InspectPoint" SizeChanged="ResizePlot"/>
+         <Canvas x:Name="Chart" MouseWheel="ZoomView" MouseLeftButtonDown="StartPan" MouseLeftButtonUp="StopPan" ClipToBounds="True" Background="Transparent" MouseMove="InspectPoint" SizeChanged="ResizePlot"/>
          <ScrollViewer Grid.Column="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Margin="8,0,0,0">
           <StackPanel x:Name="Legend"/>
          </ScrollViewer>
@@ -405,7 +408,7 @@
        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
        <DockPanel Margin="0,0,0,7">
         <StackPanel x:Name="TestPane" Orientation="Horizontal">
-         <Button Click="HardwareTest" Content="{DynamicResource TestHardware}" ToolTip="{DynamicResource HwTip}"/>
+         <Button Click="ScanGpuNow" Content="{DynamicResource Scan}"/><Button Click="HardwareTest" Content="{DynamicResource TestHardware}" ToolTip="{DynamicResource HwTip}"/>
          <Button Click="Benchmark" Content="{DynamicResource Benchmark}" ToolTip="{DynamicResource BenchTip}" Margin="8,0,12,0"/>
         </StackPanel>
         <CheckBox x:Name="ReportToggle" DockPanel.Dock="Right" Content="{DynamicResource ShowReport}" VerticalAlignment="Center"
@@ -485,13 +488,39 @@
           </DataGrid.Columns>
          </DataGrid>
         </Grid>
+        <DataGrid x:Name="GpuGrid" Grid.Column="1" Visibility="Collapsed" Margin="8,0,0,0" IsReadOnly="True" AutoGenerateColumns="False" CanUserAddRows="False" RowHeight="Auto">
+          <DataGrid.Columns>
+            <DataGridTextColumn Header="{DynamicResource Encoder}" Binding="{Binding Codec}" Width="105"/>
+            <DataGridTextColumn Header="{DynamicResource SupportState}" Binding="{Binding State}" Width="120"/>
+            <DataGridTemplateColumn Header="{DynamicResource ProbeDetails}" Width="*">
+             <DataGridTemplateColumn.CellTemplate><DataTemplate><TextBlock Margin="4" TextWrapping="Wrap" Text="{Binding Detail}"/></DataTemplate></DataGridTemplateColumn.CellTemplate>
+            </DataGridTemplateColumn>
+          </DataGrid.Columns>
+        </DataGrid>
         <TextBox x:Name="ValidationReport" Visibility="Collapsed" HorizontalScrollBarVisibility="Disabled" Grid.Column="1" Margin="8,0,0,0" FontFamily="Consolas" FontSize="12" IsReadOnly="True" VerticalContentAlignment="Top" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto"/>
         <TextBox x:Name="EncoderInfo" Grid.ColumnSpan="2" FontFamily="Consolas" FontSize="12" IsReadOnly="True"
                  VerticalContentAlignment="Top" TextWrapping="Wrap" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto"/>
        </Grid>
       </Grid>
      </TabItem>
-    </TabControl>
+    <TabItem Header="{DynamicResource AudioTab}">
+ <StackPanel x:Name="AudioPane" Margin="16">
+  <TextBlock Text="{DynamicResource AudioIntro}" TextWrapping="Wrap"/>
+  <ScrollViewer MaxHeight="105" VerticalScrollBarVisibility="Auto"><TextBlock x:Name="Tracks" Margin="0,9" TextWrapping="Wrap"/></ScrollViewer>
+  <ComboBox x:Name="AudioMode" Width="180" HorizontalAlignment="Left" SelectedIndex="0" SelectionChanged="AudioChanged">
+   <ComboBoxItem Content="{DynamicResource Original}"/><ComboBoxItem Content="{DynamicResource ConvertAudio}"/><ComboBoxItem Content="{DynamicResource Omit}"/>
+  </ComboBox>
+  <TextBlock Text="{DynamicResource AudioSettings}" Margin="0,16,0,4"/>
+  <StackPanel Orientation="Horizontal" x:Name="AudioFields" IsEnabled="False">
+   <StackPanel Margin="0,0,10,0"><TextBlock Text="{DynamicResource Encoder}"/><ComboBox Width="150" x:Name="AudioCodec" SelectionChanged="AudioChanged"/></StackPanel>
+   <StackPanel Margin="0,0,10,0"><TextBlock Text="{DynamicResource AudioBitsLabel}"/><ComboBox Width="130" x:Name="AudioBits" SelectionChanged="AudioChanged"/></StackPanel>
+   <StackPanel Margin="0,0,10,0"><TextBlock Text="{DynamicResource Quality}"/><ComboBox Width="120" x:Name="AudioQuality"/></StackPanel>
+   <StackPanel Margin="0,0,10,0"><TextBlock Text="{DynamicResource AudioRateLabel}"/><ComboBox Width="120" x:Name="AudioRate"/></StackPanel>
+   <StackPanel Margin="0,0,10,0"><TextBlock Text="{DynamicResource AudioLayout}"/><ComboBox Width="120" x:Name="AudioChannels"/></StackPanel>
+  </StackPanel>
+ </StackPanel>
+</TabItem>
+</TabControl>
    </Grid>
   </ScrollViewer>
  </DockPanel>

@@ -1,5 +1,13 @@
 # EncodeLab user guide
 
+## New in 0.7.0
+
+- **Audio** applies to full encodes. Copy original keeps all audio streams without recompression. Encode uses one set of options for all tracks. Automatic lets FFmpeg choose settings. No audio removes every audio track. Queue entries retain their settings.
+- **Supported only** filters the video dropdown using a short hardware encode. Encoder details shows results. Use Rescan after hardware changes, or Check GPU presets for individual modes.
+- **Import list** accepts EncodeLab JSONL, CSV and tab-separated TXT. Exported text contains rounded scores and less metadata than JSONL. Use the Clip column filter to isolate intervals.
+- When moving between computers, select a local or trusted shared FFmpeg build. To reconnect files, select a history row, choose Relink folder, select the old parent and browse to its replacement. The mapping applies to its subfolders on this PC. Avoid simultaneous edits to shared history.
+
+
 ## First comparison
 
 1. Select your trusted ffmpeg.exe. Place ffprobe.exe beside it. Both are external tools. FFmpeg builds with libvmaf enable VMAF, and SSIM and PSNR are available with the corresponding filters. Open a progressive SDR video and review the proposed sample timestamps.
@@ -80,7 +88,7 @@ Use **Add to queue** after setting up each full video. Open another source to ad
 
 In **Sample history**, select the rows to compare. Open **Quality graph**, choose a mode and metric, then click **Plot selected**.
 
-- **Quality over time** overlays VMAF, SSIM or PSNR for selected samples. Move the pointer across the plot to see each score in the legend. Matching clips use source timestamps. Different sources or intervals trigger a warning and use time relative to each clip start. The active FFmpeg build reads the source and sample files again to measure frames. Logs are temporary.
+- **Quality over time** overlays VMAF, SSIM or PSNR for selected samples. Move the pointer across the plot to see each score in the legend. Matching clips use source timestamps. Different sources or intervals trigger a warning and use time relative to each clip start. New samples save frame scores and times beside each MKV in .el-*.dat files. Keep these files with the sample. If the chosen curve is missing or stale, confirm a one-time measurement. Zoom around the pointer with the wheel, drag or use the slider to pan, and use Reset view to return to the full range. Toggle samples in the legend without rescoring.
 - **Quality vs Size** uses stored results. Select one row to include all filtered results for that source path, start and duration. Select several rows from the same clip to compare just those rows. Each curve groups matching encoder, preset, options and builds. Hover over a point to inspect its setting, score, size and encoding time. Missing and nonfinite scores are omitted.
 - **Quality vs Bitrate** uses the same results with estimated kilobits per second calculated from sample bytes and clip duration. Sample size includes MKV overhead.
 - The gold ring marks the smallest sample meeting the chosen floor on this clip. **Recommend** checks every planned clip by default. A gold diamond estimates where increasing file size gives diminishing quality gains. This requires at least four distinct quality settings with increasing size and quality and a clear bend. Try CRF 21, 24, 27, 30 and 33 on a single preset. A straight or sparse curve can have no marker.
@@ -118,9 +126,9 @@ Open **Encoder details → Benchmark…**. Select an encoder available in the ac
 - A quick scan checks up to seven short windows using low-resolution brightness, edge detail and frame differences. It favors typical content and may add challenging motion or detail. It avoids likely black or featureless scenes, but cannot recognize every intro, credit sequence or title card. Short sources use the available footage or a midpoint clip. Unknown durations require manual timing.
 - Compare scores on the same footage using a consistent scoring build. Check size after deciding what quality you need. The recommendation uses the selected absolute quality threshold, total size and elapsed time.
 - Scoring uses FFmpeg SSIM, PSNR and optional libvmaf. The default VMAF model is used. A dash means no score. Source scoring is limited to yuv420p / yuv420p10le SDR. ProRes scoring is disabled. Matching by decoded frame order assumes aligned progressive footage. Inspect VFR, interlaced, color-converted or anamorphic sources carefully. Sample quality cannot guarantee full-file quality.
-- The full MKV uses the first regular video stream, copied audio, subtitles, chapters and attachments where supported. Incompatible streams can cause failure. See the HDR restrictions above. Keep your originals.
+- The full MKV uses the first regular video stream, audio as configured in the Audio tab, subtitles, chapters and attachments where supported. Incompatible streams can cause failure. See the HDR restrictions above. Keep your originals.
 - NVENC, Intel QSV and AMD AMF profiles depend on FFmpeg, hardware and drivers. A brief synthetic check runs before a hardware job. Source-specific restrictions can still cause a failure. Unsupported encoders are listed separately. Some option ranges are conservative and build-specific.
-- Sample history is local in Settings/history.jsonl. Preferences are in Settings/preferences.json. Filtering accepts space-separated keywords. Clear history removes all records after confirmation, leaving video files intact. Files in EncodeLab-* directories beside the output are retained for inspection. Existing media files are never replaced.
+- Sample history is local in Settings/history.jsonl. Preferences and path mappings are stored under %LOCALAPPDATA%/EncodeLab per computer and installation. Filtering accepts space-separated keywords. Clear history removes all records after confirmation, leaving video files intact. Files in EncodeLab-* directories beside the output are retained for inspection. Existing media files are never replaced.
 - The log, settings and history can contain private paths. Redact them before sharing. To add a language copy Languages/en-US.json, edit locale, language and translated string values, then restart. Missing translations fall back to embedded English. The theme selector supports System, Light and Dark.
 
 ## Build and tests

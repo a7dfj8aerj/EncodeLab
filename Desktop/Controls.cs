@@ -126,7 +126,7 @@ public partial class MainWindow
 
     void Enqueue(object sender,RoutedEventArgs e)=>Edit(()=>{
         if(source==null||tools==null)throw new ArgumentException("NoSource");
-        var item=QueueItem.Create(source.Path,Output.Text.Trim(),tools.FFmpeg,Profiles(false).Single(),queue);
+        var item=QueueItem.Create(source.Path,Output.Text.Trim(),tools.FFmpeg,Profiles(false).Single(),queue) with {Audio=ReadAudio()};
         queue.Add(item);QueueList.SelectedItem=item;Persist();Tabs.SelectedItem=QueueTab;Status.Text=T("Added");
     });
     void MoveJob(int n)=>Edit(()=>{
@@ -168,7 +168,7 @@ public partial class MainWindow
                 Bar.IsIndeterminate=input.Seconds<=0;
                 var job=Track(index++,input,p,null);
                 try{
-                    await Encode(pair,input,p,null,item.Target,token,log,job.Feed);
+                    await Encode(pair,input,p,null,item.Target,token,log,job.Feed,item.Audio);
                     job.Complete=true;Log(T("Finished")+"  "+item.Target);
                     queue.RemoveAt(0);Persist();
                 }finally{Retire(job,job.Complete);}

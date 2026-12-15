@@ -17,7 +17,8 @@ public partial class MainWindow
             SetReport(T("TestHardware")+Environment.NewLine);
             var hardware=specs.Where(x=>x.Value.Hardware).ToList();
             if(hardware.Count==0)ValidationReport.AppendText(T("NoHardware"));
-            foreach(var (codec,settings) in hardware)
+            foreach(var (codec,settings) in hardware){
+            var passed=new List<string>();var failed=new List<string>();
             foreach(var test in settings.Speeds.Select(speed=>new Profile(codec,speed,settings.Default))
                 .Append(new(codec,settings.Speed,settings.Min)).Append(new(codec,settings.Speed,settings.Max)).Distinct())
             {
@@ -27,16 +28,18 @@ public partial class MainWindow
                 try
                 {
                     await Spec.CheckHardware(tools,test,token,log);
-                    ValidationReport.AppendText("✓  "+key+Environment.NewLine);
+                    passed.Add(key);ValidationReport.AppendText("✓  "+key+Environment.NewLine);
                 }
                 catch(IOException error)
                 {
                     ValidationReport.AppendText("×  "+key+"  ·  "+T("HardwareError")+Environment.NewLine);
-                    Log(error.Message);
-                    break;
+                    Log(error.Message);failed.Add(key+" "+error.Message);
                 }
                 ValidationReport.ScrollToEnd();
             }
+            probes[codec]=new(passed.Count==0?"RetryGpu":failed.Count>0?"PartialGpu":"OkGpu",string.Join("\n",passed.Concat(failed)));
+            }
+            ReportDevices();
         });
     }
     BenchmarkPlan? previousBenchmark;

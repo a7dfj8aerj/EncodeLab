@@ -38,7 +38,7 @@ jobs:
         with:
           dotnet-version: '10.0.x'
       - name: Build ${{ matrix.variant }} application
-        run: dotnet publish Desktop -c Release -r win-x64 --self-contained ${{ matrix.bundled }} -o dist
+        run: dotnet publish Desktop -c Release -r win-x64 -p:SelfContained=${{ matrix.bundled }} -p:PublishSelfContained=${{ matrix.bundled }} -o dist
       - name: Check the main window and package
         shell: pwsh
         run: |

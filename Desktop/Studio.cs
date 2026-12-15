@@ -117,7 +117,7 @@ public partial class MainWindow
 
     bool Filter(object obj)
     {
-        if(obj is not Entry r || !PassesRanges(r))return false;
+        if(obj is not Entry r || !PassesRanges(r)||selectedClips!=null&&!selectedClips.Contains((r.Source,r.Clip)))return false;
         string text=$"{r.Source} {r.SampleName} {r.Profile.Encoder} {r.Profile.Preset} {r.Setting} {r.Stamp} {r.Build} {r.Interval} {r.RunId}";
         return SearchBox.Text.Split(' ',StringSplitOptions.RemoveEmptyEntries).All(word=>text.Contains(word,StringComparison.OrdinalIgnoreCase));
     }
@@ -187,7 +187,7 @@ public partial class MainWindow
             BeginRun(1,false);
             var full=Track(0,s,profiles[0],null);
             try {
-                await Encode(pair,s,profiles[0],null,target,token,log,full.Feed);
+                await Encode(pair,s,profiles[0],null,target,token,log,full.Feed,ReadAudio());
                 full.Complete=true;
             } finally {Retire(full,full.Complete);}
             Log(T("Finished")+"   "+target);

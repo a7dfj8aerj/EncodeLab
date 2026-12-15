@@ -29,7 +29,8 @@ public partial class MainWindow
         bool benchmark=shown && displayedPlan!=null;
         bool split=benchmark && EncoderWorkspace.ActualWidth>=1280;
         EncoderInfo.Visibility=benchmark && !split?Visibility.Collapsed:Visibility.Visible;
-        ValidationReport.Visibility=shown && !benchmark?Visibility.Visible:Visibility.Collapsed;
+        GpuGrid.Visibility=shown && !benchmark && GpuGrid.ItemsSource!=null?Visibility.Visible:Visibility.Collapsed;
+        ValidationReport.Visibility=shown && !benchmark && GpuGrid.ItemsSource==null?Visibility.Visible:Visibility.Collapsed;
         BenchmarkPanel.Visibility=benchmark?Visibility.Visible:Visibility.Collapsed;
         Grid.SetColumnSpan(EncoderInfo,shown?1:2);
         Grid.SetColumn(BenchmarkPanel,split?1:0);
@@ -43,7 +44,7 @@ public partial class MainWindow
         displayedPlan=null;
         benchmarkRows.Clear();
         BenchMedians.ItemsSource=null;
-        ValidationReport.Text=text;
+        GpuGrid.ItemsSource=null;ValidationReport.Text=text;
         ReportToggle.Visibility=text.Length>0?Visibility.Visible:Visibility.Collapsed;
         ReportToggle.IsChecked=text.Length>0;
         LayoutReport();

@@ -17,7 +17,7 @@ public record Preferences(string Locale="en-US",string Tool="",int Theme=0,strin
 public partial class MainWindow : Window
 {
     static readonly string Root=AppContext.BaseDirectory;
-    static readonly string Settings=Path.Combine(Root,"Settings","preferences.json");
+    static string Settings=>Path.Combine(Local,"preferences.json");
     readonly Language english;
     Preferences prefs=new();
     Tools? tools;
@@ -45,7 +45,14 @@ public partial class MainWindow : Window
         english=JsonSerializer.Deserialize<Language>(stream)!;
         InitializeComponent();
         refresh.Tick+=(_,_)=>PaintLive();
-        try { if(File.Exists(Settings)) prefs=JsonSerializer.Deserialize<Preferences>(File.ReadAllText(Settings))??new(); }
+        try { var previous=Path.Combine(Root,"Settings","preferences.json");
+            if(File.Exists(Settings))prefs=JsonSerializer.Deserialize<Preferences>(File.ReadAllText(Settings))??new();
+            else if(File.Exists(previous)){
+                prefs=JsonSerializer.Deserialize<Preferences>(File.ReadAllText(previous))??new();
+                if(new Uri(Root).IsUnc||new DriveInfo(Path.GetPathRoot(Root)!).DriveType==DriveType.Network)
+                    prefs=prefs with{Tool="",Builds=null,MediaInfoPath="",ComparePath=""};
+            }
+            if(File.Exists(MapFile))mappings=JsonSerializer.Deserialize<Dictionary<string,string>>(File.ReadAllText(MapFile))??new(); }
         catch(Exception ex){Log(ex.Message);}
         var packs=new Dictionary<string,Language>(StringComparer.OrdinalIgnoreCase) {["en-US"]=english};
         var folder=Path.Combine(Root,"Languages");
@@ -67,7 +74,7 @@ public partial class MainWindow : Window
         Metric.ItemsSource=MetricNames;
         Metric.SelectedIndex=0;
         Results.ItemsSource=new System.Windows.Data.ListCollectionView(rows) { Filter=Filter };
-        try { foreach(var row in History.Read(Store).Reverse())rows.Add(row); }
+        try { foreach(var row in History.Read(Store).Reverse())rows.Add(Resolve(row)); }
         catch(Exception ex){Log(ex.Message);}
         RestoreWorkspace();
         PlotMode.ItemsSource=new[]{T("Timeline"),T("QualitySize"),T("QualityRate")};
@@ -128,7 +135,7 @@ public partial class MainWindow : Window
     void RefreshButtons()
     {
         bool idle=current==null;
-        Toolbar.IsEnabled=idle;
+        AudioPane.IsEnabled=Toolbar.IsEnabled=idle;
         Options.IsEnabled=idle && spec!=null && source!=null;
         StartButton.IsEnabled=Options.IsEnabled && CanEncode();
         ProfilesPane.IsEnabled=QueuePane.IsEnabled=MatchPane.IsEnabled=TestPane.IsEnabled=idle;
@@ -174,8 +181,10 @@ public partial class MainWindow : Window
         if(ready)return;
         if(Environment.GetCommandLineArgs().Contains("--check-layout")){await CheckLayout();return;}
         ready=true;
-        var exe=File.Exists(prefs.Tool)?prefs.Tool:Path.Combine(Root,"Tools","ffmpeg.exe");
-        if(File.Exists(exe)) await LoadTools(exe);
+        var exe=prefs.Tool;
+        if(string.IsNullOrEmpty(exe)&&!new Uri(Root).IsUnc&&new DriveInfo(Path.GetPathRoot(Root)!).DriveType!=DriveType.Network)exe=Path.Combine(Root,"Tools","ffmpeg.exe");
+        if(await Task.Run(()=>File.Exists(exe)&&File.Exists(Path.Combine(Path.GetDirectoryName(exe)!,"ffprobe.exe"))))await LoadTools(exe);
+        else Status.Text=T("MissingTools")+" "+exe;
     }
     async void SwitchBuild(object sender,SelectionChangedEventArgs e)
     {
@@ -207,13 +216,13 @@ public partial class MainWindow : Window
         Codec.ItemsSource=specs.Keys.ToArray();
         Codec.SelectedItem=previous!=null && specs.ContainsKey(previous)?previous:specs.Keys.First();
         changingBuild=true;
-        var builds=(prefs.Builds??[]).Prepend(exe).Where(File.Exists).Distinct(StringComparer.OrdinalIgnoreCase).Take(10).ToArray();
+        var builds=(prefs.Builds??[]).Prepend(exe).Distinct(StringComparer.OrdinalIgnoreCase).Take(10).ToArray();
         Builds.ItemsSource=builds;Builds.SelectedItem=exe;
         changingBuild=false;
         prefs=prefs with {Tool=exe,Builds=builds};
         Metric.SelectedIndex=pair.Vmaf?0:1;
         PlotMetric.SelectedIndex=MatchMetric.SelectedIndex=Metric.SelectedIndex;
-        Save(); Describe(); RefreshPlan();
+        SetupAudio(pair);Save(); Describe(); RefreshPlan();await ScanDevices(token,false);
         Log(exe+"   "+string.Join(", ",specs.Keys)+"   "+Capabilities.Text);
     });
     async void PickTools(object sender,RoutedEventArgs e)
@@ -257,7 +266,7 @@ public partial class MainWindow : Window
     Task LoadSource(string path)=>Work("Reading",async token=>{
         if(tools==null)throw new InvalidOperationException("Missing");
         var next=await HdrTags.Probe(tools,path,token,new Progress<string>(Log));
-        source=next;
+        source=next; Tracks.Text=next.Audio+" "+T("AudioTab")+"\n"+string.Join("\n",next.AudioTracks??[]);
         if(next.Hdr && specs.ContainsKey("libx265")){ Codec.SelectedItem="libx265"; Extra.Clear(); }
         if(next.Hdr)Log(next.Transfer+" "+next.Tags);
         manualName=false;
@@ -304,10 +313,10 @@ public partial class MainWindow : Window
         if(Results.SelectedItem is not Entry r)return;
         RevealSample(r);
     }
-    void RevealSample(Entry r)
+    async void RevealSample(Entry r)
     {
         try {
-            if(!File.Exists(r.FileName)){Status.Text=T("NoPath");return;}
+            if(!await CheckLocation(r.FileName))return;
             Process.Start(new ProcessStartInfo(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows),"explorer.exe"),
                 "/select,\""+r.FileName+"\""){UseShellExecute=false});
         } catch(Exception ex){Log(ex.Message);Status.Text=T("Failed");}

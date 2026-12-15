@@ -62,7 +62,7 @@ public partial class MainWindow
     }
     void ResetCurve()
     {
-        seriesVersion++;
+        seriesVersion++; zoom=1;hidden.Clear();hiddenPoints.Clear();Pan.Value=0;
         traces.Clear();hits.Clear();Legend.Children.Clear();Chart.Children.Clear();
         winner=null;knees.Clear();goal=null;
         Readout.Text="";PlotWarning.Visibility=Visibility.Collapsed;
@@ -91,7 +91,7 @@ public partial class MainWindow
         axis=T(mixed?"RelativeTime":"SourceTime");
         var log=new Progress<string>(Log);
         await Work("Scoring",async token=>{
-            int missing=0;
+            int missing=0;bool? analyze=null;
             for(int i=0;i<anchors.Length;i++)
             {
                 var row=anchors[i];
@@ -100,7 +100,16 @@ public partial class MainWindow
                 if(!File.Exists(row.Source)||!File.Exists(row.FileName)||row.Scores==null){missing++;continue;}
                 PointScore[] values;
                 var progress=new QualityProgress(row.Clip.Length);
-                try{values=await MeasureLive(progress,()=>Analysis.Curve(tools,row,plotted,token,log,progress));}
+                try{
+                    var cached=await Task.Run(()=>FrameCache.Read(tools,row,plotted),token);
+                    if(cached!=null)values=cached;
+                    else{
+                        analyze??=MessageBox.Show(this,T("LegacyGraph"),Title,MessageBoxButton.YesNo)==MessageBoxResult.Yes;
+                        if(analyze!=true){missing++;continue;}
+                        values=await MeasureLive(progress,()=>Analysis.Curve(tools,row,plotted,token,log,progress));
+                        try{FrameCache.Save(tools,row.Source,row.FileName,row.Clip,plotted,values);}catch(Exception err){Log(err.Message);}
+                    }
+                }
                 catch(Exception ex) when(ex is not OperationCanceledException){missing++;Log(ex.Message);continue;}
                 if(version!=seriesVersion)return;
                 if(mixed)for(int j=0;j<values.Length;j++)values[j]=values[j] with{Time=values[j].Time-row.Clip.Start};
@@ -158,10 +167,37 @@ public partial class MainWindow
             }else{
                 t.ScoreText.Text=$"{T("Average")} {t.Values.Average(p=>p.Score):G6}   ·   {T("Weakest")} {t.Values.Min(v=>v.Score):G6}";
             }
+            var toggle=new CheckBox{IsChecked=true,Content=new TextBlock{Foreground=Brushes.White,Text=string.Join("\n",t.Samples.Select(r=>r.Setting+" · "+string.Join(" / ",new[]{"VMAF","VMAF P1","VMAF P5"}.Select(m=>m.Replace("VMAF ","")+" "+(r.Metric(m)?.ToString("F2")??"—"))))),TextWrapping=TextWrapping.Wrap}};
+            toggle.Click+=(_,_)=>{if(toggle.IsChecked==true)hidden.Remove(t);else hidden.Add(t);DrawCurve();};
+            item.Children.Add(toggle);
+            if(BySize&&t.Samples.Length>1){
+                toggle.Content=T("ClipAll");toggle.Foreground=Brushes.White;
+                foreach(var r in t.Samples){
+                    var point=new CheckBox{IsChecked=true,Content=new TextBlock{Foreground=Brushes.White,TextWrapping=TextWrapping.Wrap,
+                        Text=r.Setting+" · "+string.Join(" / ",new[]{"VMAF","VMAF P1","VMAF P5"}.Select(m=>m.Replace("VMAF ","")+" "+(r.Metric(m)?.ToString("F2")??"—")))}};
+                    point.Click+=(_,_)=>{if(point.IsChecked==true)hiddenPoints.Remove(r);else hiddenPoints.Add(r);DrawCurve();};
+                    item.Children.Add(point);
+                }
+            }
             item.Children.Add(t.ScoreText);Legend.Children.Add(item);
         }
         Readout.Text=chartSummary;
         DrawCurve();
+    }
+    readonly HashSet<Trace> hidden=new();
+    readonly HashSet<Entry> hiddenPoints=new();
+    double zoom=1,drag,origin;
+    void StartPan(object sender,MouseButtonEventArgs e){drag=e.GetPosition(Chart).X;origin=Pan.Value;Chart.CaptureMouse();}
+    void StopPan(object sender,MouseButtonEventArgs e)=>Chart.ReleaseMouseCapture();
+    void SlideView(object sender,RoutedPropertyChangedEventArgs<double> e)=>DrawCurve();
+    void HomeView(object sender,RoutedEventArgs e){zoom=1;Pan.Value=0;DrawCurve();}
+    void ZoomView(object sender,MouseWheelEventArgs e){
+        if(chartWidth<=0)return;
+        var f=Math.Clamp((e.GetPosition(Chart).X-chartLeft)/chartWidth,0,1);
+        var anchor=Pan.Value*(1-1/zoom)+f/zoom;
+        zoom=Math.Clamp(zoom*(e.Delta>0?1.4:1/1.4),1,100);
+        Pan.Value=zoom==1?0:Math.Clamp((anchor-f/zoom)/(1-1/zoom),0,1);
+        DrawCurve();e.Handled=true;
     }
     void ResizePlot(object sender,SizeChangedEventArgs e)=>DrawCurve();
     double X(double x)=>chartLeft+(x-xMin)*chartWidth/(xMax-xMin);
@@ -176,6 +212,7 @@ public partial class MainWindow
         xMin=all.Min(p=>p.Time);xMax=all.Max(p=>p.Time);
         if(xMin==xMax){var pad=Math.Max(.01,xMin*.05);xMin-=pad;xMax+=pad;}
         else if(BySize){double pad=(xMax-xMin)*.04;xMax+=pad;xMin-=pad;}
+        var span=xMax-xMin;xMin+=Pan.Value*span*(1-1/zoom);xMax=xMin+span/zoom;
         var scores=all.Select(p=>p.Score).Where(double.IsFinite);
         yMin=scores.DefaultIfEmpty(0).Min();yMax=scores.DefaultIfEmpty(1).Max();
         double margin=Math.Max(.0001,(yMax-yMin)*.08);
@@ -196,17 +233,19 @@ public partial class MainWindow
             Chart.Children.Add(new Line{X1=chartLeft,X2=chartLeft+chartWidth,Y1=Y(floor),Y2=Y(floor),Stroke=Brushes.Gold,StrokeDashArray=new DoubleCollection{4,4}});
         foreach(var t in traces)
         {
+            if(hidden.Contains(t))continue;
             var path=new PointCollection(t.Values.Length);
             foreach(var v in t.Values)path.Add(new Point(X(v.Time),Y(v.Score)));
             path.Freeze();
-            Chart.Children.Add(new Polyline{Stroke=t.Color,StrokeThickness=1.6,Points=path,IsHitTestVisible=false});
+            var shown=BySize?new PointCollection(path.Where((_,i)=>!hiddenPoints.Contains(t.Samples[i]))):path;
+            Chart.Children.Add(new Polyline{Clip=new RectangleGeometry(new Rect(chartLeft,0,chartWidth,Chart.ActualHeight)),Stroke=t.Color,StrokeThickness=1.6,Points=shown,IsHitTestVisible=false});
             if(!BySize){
                 Chart.Children.Add(t.Cursor);
                 var low=t.Values.MinBy(a=>a.Score)!;
                 Move(t.Cursor,X(low.Time),Y(low.Score));continue;
             }
             for(int i=0;i<t.Samples.Length;i++){
-                var row=t.Samples[i];var pt=path[i];bool best=winner==row;
+                if(hiddenPoints.Contains(t.Samples[i])||t.Values[i].Time<xMin||t.Values[i].Time>xMax)continue;var row=t.Samples[i];var pt=path[i];bool best=winner==row;
                 hits.Add((pt,row));
                 var dot=new Ellipse{Width=best?14:9,Height=best?14:9,Fill=t.Color,Stroke=best?Brushes.Gold:Brushes.White,StrokeThickness=best?3:1};
                 Move(dot,pt.X,pt.Y);Chart.Children.Add(dot);
@@ -218,7 +257,7 @@ public partial class MainWindow
     void InspectPoint(object sender,MouseEventArgs e)
     {
         if(traces.Count==0||chartWidth<=0||chartHeight<=0)return;
-        var mouse=e.GetPosition(Chart);
+        var mouse=e.GetPosition(Chart);if(Chart.IsMouseCaptured&&zoom>1){Pan.Value=Math.Clamp(origin+(drag-mouse.X)/chartWidth/(zoom-1),0,1);return;}
         if(BySize){
             if(hits.Count==0)return;
             var hit=hits.MinBy(h=>(h.Position-mouse).LengthSquared);
@@ -229,7 +268,7 @@ public partial class MainWindow
         }
         double time=xMin+(xMax-xMin)*Math.Clamp((mouse.X-chartLeft)/chartWidth,0,1);
         Readout.Text=$"{time:F3}s    |    {chartSummary}";
-        foreach(var trace in traces)
+        foreach(var trace in traces.Where(t=>!hidden.Contains(t)))
         {
             var v=trace.Values;
             if(time<v[0].Time-1e-6||time>v[^1].Time+1e-6){trace.ScoreText.Text="—";trace.Cursor.Visibility=Visibility.Hidden;continue;}

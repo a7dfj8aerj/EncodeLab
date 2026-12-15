@@ -5,7 +5,7 @@ public record Preset(string Name,Profile Settings,string BatchSpeeds,string Batc
 {
     public override string ToString()=>Name;
 }
-public record QueueItem(string SourcePath,string Target,string Build,Profile Settings,long Length,long Modified,string State="Pending")
+public record QueueItem(string SourcePath,string Target,string Build,Profile Settings,long Length,long Modified,string State="Pending",AudioPlan? Audio=null)
 {
     public string Description=>$"{Settings.Encoder} · {Settings.Preset} · {Spec.For(Settings.Encoder)?.Mode} {(Spec.For(Settings.Encoder)?.Mode==""?"":Settings.Crf.ToString())} {Settings.Extra}";
     public static QueueItem Create(string source,string target,string exe,Profile profile,IEnumerable<QueueItem> queue)

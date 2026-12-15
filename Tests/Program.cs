@@ -16,6 +16,21 @@ try {
         "-f","lavfi","-i","anullsrc=r=48000:cl=stereo","-t","4","-c:v","libx264","-c:a","flac",src],ct);
     async Task<Source> Probe(string p)=>Parse(p,await Run(tool.FFprobe,ProbeArgs(p),ct));
     var info=await Probe(src);
+    Check(tool.AudioEncoders.Contains("aac"),"discover AAC");
+    foreach(var audio in new[]{new AudioPlan(),new AudioPlan("none"),new AudioPlan("aac",128,44100,1)}){
+        var dest=Path.Combine(dir.FullName,audio.Codec+".mkv");
+        await Encode(tool,info,new("libx264","ultrafast",26),null,dest,ct,audio:audio);
+        var audioOut=await Probe(dest);
+        Check(audio.Codec=="none"?audioOut.Audio==0:audioOut.Info?.AudioCodec==(audio.Codec=="copy"?"flac":"aac"),"full audio "+audio.Codec);
+    }
+    foreach(int tracks in new[]{0,2}){
+        var input=Path.Combine(dir.FullName,$"audio-{tracks}.mkv");
+        var dest=input+".result.mkv";
+        var maps=Enumerable.Repeat(new[]{"-map","0:a:0"},tracks).SelectMany(a=>a);
+        await Run(tool.FFmpeg,["-v","error","-i",src,"-map","0:v:0",..maps,"-c","copy",input],ct);
+        await Encode(tool,await Probe(input),new("libx264","ultrafast",26),null,dest,ct);
+        Check((await Probe(dest)).Audio==tracks,"default audio count "+tracks);
+    }
     Check(info.Width==320 && info.Audio==1 && info.Seconds>=4 && info.CanMeasure,"source with Unicode path");
     Check(MediaInspector.IsConsole(typeof(MediaInspector).Assembly.Location),"Recognize a console PE image");
     if(Array.IndexOf(args,"--gui-image") is int gui && gui>=0)
@@ -160,6 +175,14 @@ try {
         await Encode(tool,src,p,clip,path,ct);
         var q=await Score(tool,src,clip,path,ct);
         scores.Add(new("real",DateTime.Now,video,tool.FFmpeg,clip,p,path,new FileInfo(path).Length,1,q,1));
+    }
+    Check(FrameCache.Read(tool,scores[0],"SSIM")?.Length==10,"saved SSIM frames");
+    Check(FrameCache.Read(tool,scores[0] with{Clip=new(0,2)},"SSIM")==null,"invalidate stale timeline");
+    foreach(var ext in new[]{"csv","txt"}){
+        var export=Path.Combine(store.FullName,"list."+ext);
+        File.WriteAllText(export,ext=="csv"?HistoryTools.Csv(scores,["header"]):Insights.Text(scores,["header"]));
+        var read=ImportList.Read(export);
+        Check(read.Items.Count==4&&read.Invalid==0&&read.Items[0].FileName==scores[0].FileName,"import "+ext);
     }
     Check(scores.Count==4 && scores.All(r=>r.Scores?.Ssim>0),"2 by 2 real batch");
 } finally {store.Delete(true);}

@@ -13,25 +13,29 @@ Checked items are implemented. Open items track planned work and verification.
 
 ## Next improvements
 
-- [ ] **Audio options for full encodes (high priority).** Show source tracks and provide Copy original, Encode and No audio modes.
-  - [ ] Default to Copy original for all source audio tracks when unspecified, including existing jobs. Use FFmpeg stream copy (`-c:a copy`) without re-encoding. Warn about incompatible tracks instead of silently converting or dropping them.
-  - [ ] In Encode mode, list audio encoders available in the selected FFmpeg build and show applicable bitrate or quality, sample rate and channel settings. Keep source rate and channels where supported.
-  - [ ] Offer No audio (`-an`) to omit audio entirely. Disable encoder settings for Copy and No audio. Handle silent sources and preserve track language and default flags where possible.
-  - [ ] Save choices per queue item and verify default copy, conversion and omission with single-track, multi-track and silent sources.
+- [ ] Verify the 0.7.0 controls on Windows, including disconnected shares, per-PC recovery, mixed GPU filtering, multi-track audio and frame-cache reuse after restart.
 
-- [ ] **Recover saved paths when running from a network share.** Detect UNC and mapped-drive launches. Check paths in the background and show the original location with Retry and Browse when unavailable. Store relative paths for samples inside the portable folder. Let users confirm a per-PC folder mapping to relink older history in bulk, preserving subfolders and the original PC's paths. Prompt for a trusted FFmpeg and ffprobe location on each PC if unavailable. Test from two PCs and with a disconnected share.
+## 0.7.0 preview
 
-- [ ] Add **Show supported encoders only** beside the video encoder selector. Keep software encoders visible and offer a way to show all detected hardware encoders.
-  - [ ] Run a short local test for each hardware encoder when selecting a new FFmpeg build. Reuse **Check GPU presets** results and refresh the dropdown after a scan.
-  - [ ] Cache results per FFmpeg build, GPU and driver. Refresh when any of these change and provide a manual rescan.
-  - [ ] Show a compatibility table in **Encoder details** with supported, partially supported, unsupported, untested and temporary failure states. Show per-preset details and error reasons. A single failed preset or temporary error should never permanently hide an encoder.
-  - [ ] Handle mixed-GPU setups. When AV1 AMF reports error 30, keep working H.264 and HEVC AMF encoders and AV1 NVENC available.
+- [x] **Audio options for full encodes (high priority).** Show source tracks and provide Copy original, Encode and No audio modes.
+  - [x] Default to Copy original for all source audio tracks when unspecified, including existing jobs. Use FFmpeg stream copy (`-c:a copy`) without re-encoding. Warn about incompatible tracks instead of silently converting or dropping them.
+  - [x] In Encode mode, list audio encoders available in the selected FFmpeg build and show applicable bitrate or quality, sample rate and channel settings. Keep source rate and channels where supported.
+  - [x] Offer No audio (`-an`) to omit audio entirely. Disable encoder settings for Copy and No audio. Handle silent sources and preserve track language and default flags where possible.
+  - [x] Save choices per queue item and verify default copy, conversion and omission with single-track, multi-track and silent sources.
 
-- [ ] Fix **Auto-adjust columns** in Sample History. Measure visible content and distribute spare width to truncated names, clip labels and results before shrinking anything. Keep the FFmpeg path compact. Verify resizing, maximizing, filtering and hiding columns with long filenames.
-- [ ] Add a **Clip** header filter with Excel-style checkboxes for distinct start times and durations. Allow one or several clips, Select all and Reset. Distinguish sources with matching timestamps. Combine with text and numeric filters.
-- [ ] Improve **Quality graph** readability. Add mouse-wheel zoom around the pointer, horizontal panning, a timeline slider and Reset view. Keep axis labels and hover scores legible in both themes.
-- [ ] Give each sample a show/hide checkbox in the legend and display VMAF Mean, P1 and P5 beside its encoder, preset and quality. Show a dash for missing values. Keep the selected curves and zoom when toggling visibility.
-- [ ] Save per-frame metric values and timing information during sample analysis. Reuse the data across plots and restarts. For older samples, offer a one-time analysis for missing data and save the result. Invalidate stale data when inputs or scoring settings change. Verify that zoom, pan, reset and toggling curves start no FFmpeg processes.
+- [x] **Recover saved paths when running from a network share.** Detect UNC and mapped-drive launches. Check paths in the background and show the original location with Retry and Browse when unavailable. Store relative paths for samples inside the portable folder. Let users confirm a per-PC folder mapping to relink older history in bulk, preserving subfolders and the original PC's paths. Prompt for a trusted FFmpeg and ffprobe location on each PC if unavailable. Test from two PCs and with a disconnected share.
+
+- [x] Add **Show supported encoders only** beside the video encoder selector. Keep software encoders visible and offer a way to show all detected hardware encoders.
+  - [x] Run a short local test for each hardware encoder when selecting a new FFmpeg build. Reuse **Check GPU presets** results and refresh the dropdown after a scan.
+  - [x] Cache results per FFmpeg build, GPU and driver. Refresh when any of these change and provide a manual rescan.
+  - [x] Show a compatibility table in **Encoder details** with supported, partially supported, unsupported, untested and temporary failure states. Show per-preset details and error reasons. A single failed preset or temporary error should never permanently hide an encoder.
+  - [x] Handle mixed-GPU setups. When AV1 AMF reports error 30, keep working H.264 and HEVC AMF encoders and AV1 NVENC available.
+
+- [x] Fix **Auto-adjust columns** in Sample History. Measure visible content and distribute spare width to truncated names, clip labels and results before shrinking anything. Keep the FFmpeg path compact. Verify resizing, maximizing, filtering and hiding columns with long filenames.
+- [x] Add a **Clip** header filter with Excel-style checkboxes for distinct start times and durations. Allow one or several clips, Select all and Reset. Distinguish sources with matching timestamps. Combine with text and numeric filters.
+- [x] Improve **Quality graph** readability. Add mouse-wheel zoom around the pointer, horizontal panning, a timeline slider and Reset view. Keep axis labels and hover scores legible in both themes.
+- [x] Give each sample a show/hide checkbox in the legend and display VMAF Mean, P1 and P5 beside its encoder, preset and quality. Show a dash for missing values. Keep the selected curves and zoom when toggling visibility.
+- [x] Save per-frame metric values and timing information during sample analysis. Reuse the data across plots and restarts. For older samples, offer a one-time analysis for missing data and save the result. Invalidate stale data when inputs or scoring settings change. Verify that zoom, pan, reset and toggling curves start no FFmpeg processes.
 
 ## Later
 
@@ -145,10 +149,10 @@ Checked items are implemented in this build. Windows desktop, external viewer an
 
 ## Sample test
 
-- [ ] Add **Import list** to Sample History. Open an earlier EncodeLab installation’s `Settings/history.jsonl` or a saved TXT or CSV export. Make past results available for browsing, filtering and comparison without re-encoding.
-  - [ ] Preserve available source and sample paths, clip times, encoder, preset, quality settings, scores, size, timing and run information. Show a dash for missing fields such as VMAF P1 and P5 in older versions.
-  - [ ] Merge into current history, skip duplicates and report imported, skipped and invalid rows. Keep previous history intact and verify that importing the same list twice adds no duplicates.
-  - [ ] Keep measurements visible when media files are missing. Allow relinking moved sample folders for playback and file browsing.
+- [x] Add **Import list** to Sample History. Open an earlier EncodeLab installation’s `Settings/history.jsonl` or a saved TXT or CSV export. Make past results available for browsing, filtering and comparison without re-encoding.
+  - [x] Preserve available source and sample paths, clip times, encoder, preset, quality settings, scores, size, timing and run information. Show a dash for missing fields such as VMAF P1 and P5 in older versions.
+  - [x] Merge into current history, skip duplicates and report imported, skipped and invalid rows. Keep previous history intact and verify that importing the same list twice adds no duplicates.
+  - [x] Keep measurements visible when media files are missing. Allow relinking moved sample folders for playback and file browsing.
 
 - [x] Add a **Color scale** toggle to Sample History and remember the preference. Apply an Excel-style continuous red–yellow–green background gradient independently to each numeric results column using the visible rows. Red marks the worst value, yellow the midpoint and green the best.
   - [x] Higher is better for VMAF Mean, P1, P5, SSIM and PSNR. Lower is better for Size (MiB) and Time (s). Recalculate after filtering. Leave missing values and columns with identical values neutral. Keep numbers and selected rows readable in light and dark themes.

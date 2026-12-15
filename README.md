@@ -21,10 +21,10 @@ For a first test, try a progressive SDR video with **libsvtav1**. Under **Speed 
 
 In **Sample history**, select a result, choose **VMAF** and try a minimum score of **95**. Click **Recommend** to find the smallest combined output that meets the threshold on every sampled clip. The highlighted row shows the weakest clip for those settings.
 
-Click the sample name to review the picture. Choose **Apply selected**, check the output path, then click **Start encode**.
+Click the sample name to review the picture. Choose **Apply selected** and check the output path. **Audio** copies all tracks by default. Choose **Encode** to change audio settings or **No audio** to omit them, then click **Start encode**.
 
 ## Upgrading
 
-Close EncodeLab and copy the old `Settings` folder into the new installation before first launch. Keep sample files in their original locations so history links still work.
+Close EncodeLab and copy the old `Settings` folder into the new installation before first launch. Alternatively, open **Sample history → Import list** and select the older history.jsonl. For moved samples, select a row and use **Relink folder**.
 
 [Build and test instructions](https://github.com/a7dfj8aerj/EncodeLab/blob/main/GUIDE.md#build-and-tests) · [Verification results](Verification.md)

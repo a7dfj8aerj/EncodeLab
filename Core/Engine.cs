@@ -7,7 +7,7 @@ using System.Text.RegularExpressions;
 namespace EncodeLab.Core;
 
 public record Source(string Path, double Seconds, string Codec, int Width, int Height,
-                     string PixelFormat, string Rate, string Transfer, int Audio, int Subs,long? Frames=null,HdrTags? Tags=null,bool Verified=false,MediaDetails? Info=null)
+                     string PixelFormat, string Rate, string Transfer, int Audio, int Subs,long? Frames=null,HdrTags? Tags=null,bool Verified=false,MediaDetails? Info=null,string[]? AudioTracks=null)
 {
     public bool Hdr => Transfer is "smpte2084" or "arib-std-b67" || Tags?.Dynamic==true || Tags?.Master!=null || Tags?.Light!=null;
     public bool HdrReady=>Verified && (Transfer is "smpte2084" or "arib-std-b67") && PixelFormat=="yuv420p10le" && Tags?.Supported==true;
@@ -16,7 +16,7 @@ public record Source(string Path, double Seconds, string Codec, int Width, int H
 public record Profile(string Encoder, string Preset, int Crf,string Extra="");
 public record Clip(int Start, int Length);
 public record Quality(double? Vmaf, double Ssim, double Psnr,double? P1=null,double? P5=null);
-public record Tools(string FFmpeg, string FFprobe, string[] Encoders, bool Vmaf);
+public record Tools(string FFmpeg, string FFprobe, string[] Encoders, bool Vmaf){ public string[] AudioEncoders {get;init;}=[]; }
 
 public static class Engine
 {
@@ -38,16 +38,19 @@ public static class Engine
         return new(path, double.IsFinite(duration) && duration>0 ? duration : 0, V("codec_name"),
             video.GetProperty("width").GetInt32(),video.GetProperty("height").GetInt32(),
             V("pix_fmt"),V("avg_frame_rate"),V("color_transfer"),Count("audio"),Count("subtitle"),
-            long.TryParse(V("nb_frames"),out long frames)&&frames>0 ? frames : null,HdrTags.Read(video),false,MediaDetails.Read(video,root.GetProperty("format"),streams));
+            long.TryParse(V("nb_frames"),out long frames)&&frames>0 ? frames : null,HdrTags.Read(video),false,MediaDetails.Read(video,root.GetProperty("format"),streams),
+            streams.Where(s=>Field(s,"codec_type")=="audio").Select(s=>
+                $"{Field(s,"index")} · {Field(s,"codec_name")} · {Field(s,"channel_layout")} · {Field(s,"sample_rate")} Hz · "+
+                (s.TryGetProperty("tags",out var tag)?Field(tag,"language"):"—")).ToArray());
     }
 
-    public static string[] EncodeArgs(Source input,Profile profile,Clip? clip,string output)
+    public static string[] EncodeArgs(Source input,Profile profile,Clip? clip,string output,AudioPlan? audio=null)
     {
         List<string> args = ["-hide_banner","-nostdin","-n","-loglevel","warning","-progress","pipe:1","-nostats"];
         if(clip!=null) args.AddRange(["-ss",clip.Start.ToString(Inv)]);
         args.AddRange(["-i",input.Path,"-map","0:V:0"]);
         if(clip!=null) args.AddRange(["-t",clip.Length.ToString(Inv),"-map_chapters","-1"]);
-        else args.AddRange(["-map","0:a?","-map","0:s?","-map","0:t?","-c:a","copy","-c:s","copy","-c:t","copy","-map_chapters","0"]);
+        else args.AddRange(["-map","0:s?","-map","0:t?",..(audio??new AudioPlan()).Arguments(),"-c:s","copy","-c:t","copy","-map_chapters","0"]);
         args.AddRange(Spec.Arguments(profile));
         args.AddRange(HdrTags.Args(input,profile));
         args.AddRange(["-fps_mode","passthrough","-f","matroska",output]);
@@ -98,18 +101,18 @@ public static class Engine
         var codecs=await Run(ff,["-hide_banner","-encoders"],token);
         var filters=await Run(ff,["-hide_banner","-filters"],token);
         return new(ff,probe,Spec.Discover(codecs),
-            Regex.IsMatch(filters,@"\blibvmaf\b"));
+            Regex.IsMatch(filters,@"\blibvmaf\b")) { AudioEncoders=Regex.Matches(codecs,@"(?m)^ *A[.A-Z]{5} +([a-zA-Z0-9_]+)").Select(m=>m.Groups[1].Value).Distinct().ToArray() };
     }
 
     public static async Task Encode(Tools tools,Source src,Profile profile,Clip? clip,string target,
-        CancellationToken token,IProgress<string>? log=null,Telemetry? telemetry=null)
+        CancellationToken token,IProgress<string>? log=null,Telemetry? telemetry=null,AudioPlan? audio=null)
     {
         if(File.Exists(target) || Path.GetFullPath(target).Equals(Path.GetFullPath(src.Path),StringComparison.OrdinalIgnoreCase))
             throw new IOException("Exists");
         var partial=Path.Combine(Path.GetDirectoryName(Path.GetFullPath(target))!,Guid.NewGuid()+".partial.mkv");
         try
         {
-            await Run(tools.FFmpeg,EncodeArgs(src,profile,clip,partial),token,log,
+            await Run(tools.FFmpeg,EncodeArgs(src,profile,clip,partial,audio),token,log,
                 telemetry==null ? null : telemetry.Accept);
             token.ThrowIfCancellationRequested();
             if(new FileInfo(partial).Length==0) throw new InvalidDataException("Empty");
@@ -131,7 +134,7 @@ public static class Engine
             $"[{stream}:V:0]settb=1/25,setpts=N,split={names.Length}"+
             string.Concat(names.Select(n=>"["+key+n+"]"));
         var graph=Split("0","a")+";"+Split("1","b")+";"+
-            string.Join(";",names.Select(n=>$"[a{n}][b{n}]{n}=shortest=1"+(n=="libvmaf"?":log_fmt=json:log_path=scores.json":"")+$"[{n}]"));
+            string.Join(";",names.Select(n=>$"[a{n}][b{n}]{n}=shortest=1"+(n=="libvmaf"?":log_fmt=json:log_path=scores.json":":stats_file="+n+".txt")+$"[{n}]"));
         List<string> args=["-hide_banner","-nostdin","-nostats","-i",sample,"-ss",clip.Start.ToString(Inv),
             "-t",clip.Length.ToString(Inv),"-i",src.Path,"-filter_complex",graph];
         if(progress!=null)args.InsertRange(1,["-progress","pipe:1"]);
@@ -139,14 +142,16 @@ public static class Engine
         args.AddRange(["-f","null","-"]);
         string result;
         (double? P1,double? P5) tail=(null,null);
-        var dir=tools.Vmaf?Directory.CreateTempSubdirectory("EncodeLab-score-"):null;
+        var dir=Directory.CreateTempSubdirectory("EncodeLab-score-");
         try{
-            result=await Run(tools.FFmpeg,args.ToArray(),token,log,progress==null?null:progress.Accept,folder:dir?.FullName).ConfigureAwait(false);
-            if(dir!=null){
+            result=await Run(tools.FFmpeg,args.ToArray(),token,log,progress==null?null:progress.Accept,folder:dir.FullName).ConfigureAwait(false);
+            try{await FrameCache.Capture(tools,src.Path,sample,clip,dir!.FullName,token).ConfigureAwait(false);}
+            catch(Exception error) when(error is not OperationCanceledException){log?.Report(error.Message);}
+            if(tools.Vmaf){
                 try{tail=await Insights.ReadTail(Path.Combine(dir.FullName,"scores.json"),token).ConfigureAwait(false);}
                 catch(Exception ex) when(ex is IOException or JsonException){log?.Report(ex.Message);}
             }
-        }finally{dir?.Delete(true);}
+        }finally{dir.Delete(true);}
         double Read(string label)
         {
             var match=Regex.Match(result,Regex.Escape(label)+@"\s*(inf|[0-9.]+)");

@@ -80,7 +80,7 @@ public partial class MainWindow
         }
         double[] sizes=columns.Select(c=>Width(c.Header?.ToString()??"",true)).ToArray();
         for(int i=0;i<columns.Count;i++){
-            if(NumericFields.Contains(columns[i].SortMemberPath))sizes[i]+=24;
+            if(i==1||NumericFields.Contains(columns[i].SortMemberPath))sizes[i]+=24;
             columns[i].MinWidth=sizes[i];
         }
         sizes[16]=Math.Max(165,sizes[16]);
@@ -95,14 +95,20 @@ public partial class MainWindow
             if(Results.Items[index] is not Entry row)continue;
             var values=Insights.Fields(row);
             values[0]=row.FileLabel;
+            sizes[16]=Math.Max(sizes[16],Width(row.SampleName));
             for(int i=0;i<14;i++)sizes[i]=Math.Max(sizes[i],Width(values[i]));
         }
-        sizes[0]=Math.Clamp(sizes[0],Math.Max(115,columns[0].MinWidth),Math.Max(400,columns[0].MinWidth));
+        sizes[0]=Math.Clamp(sizes[0],Math.Max(115,columns[0].MinWidth),Math.Max(sizes[0],columns[0].MinWidth));
         sizes[14]=Math.Max(96,sizes[14]);
         sizes[15]=Math.Max(125,sizes[15]);
         double room=Results.ActualWidth-SystemParameters.VerticalScrollBarWidth-5-sizes.Where((_,i)=>columns[i].Visibility==Visibility.Visible).Sum();
-        if(room<0 && columns[0].Visibility==Visibility.Visible)sizes[0]=Math.Max(Math.Max(110,columns[0].MinWidth),sizes[0]+room);
-        else if(room>0)sizes[15]+=Math.Min(room,Math.Max(0,315-sizes[15]));
+        foreach(int i in new[]{16,0}){
+            if(room>=0||columns[i].Visibility!=Visibility.Visible)continue;
+            var cut=Math.Min(-room,Math.Max(0,sizes[i]-Math.Max(columns[i].MinWidth,i==16?165:110)));
+            room+=cut;sizes[i]-=cut;
+        }
+        var flexible=new[]{16,0,1,15}.Where(i=>columns[i].Visibility==Visibility.Visible).ToArray();
+        if(room>0)foreach(int i in flexible)sizes[i]+=Math.Floor(room/flexible.Length);
         for(int i=0;i<sizes.Length;i++)if(Math.Abs(columns[i].ActualWidth-sizes[i])>.5)columns[i].Width=sizes[i];
     }
     static TChild? FindVisual<TChild>(DependencyObject root) where TChild:DependencyObject

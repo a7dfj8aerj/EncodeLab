@@ -83,11 +83,11 @@ public partial class MainWindow
         ((System.ComponentModel.ICollectionView)Results.ItemsSource).Refresh();
         foreach(var (key,button) in filters)
         {
-            bool active=limits.ContainsKey(key);
+            bool active=limits.ContainsKey(key)||key=="Clip.Start"&&selectedClips!=null;
             button.Background=active?new SolidColorBrush(Color.FromRgb(19,96,170)):Brushes.Transparent;
             button.Foreground=active?Brushes.White:Results.Foreground;
         }
-        ClearFilters.Visibility=limits.Count>0 || SearchBox.Text.Length>0 ? Visibility.Visible:Visibility.Collapsed;
+        ClearFilters.Visibility=selectedClips!=null||limits.Count>0 || SearchBox.Text.Length>0 ? Visibility.Visible:Visibility.Collapsed;
         UpdateColors();
         ScheduleFit();
         RefreshButtons();
@@ -97,7 +97,7 @@ public partial class MainWindow
 
     void ClearAllFilters(object sender,RoutedEventArgs e)
     {
-        limits.Clear();
+        limits.Clear();selectedClips=null;
         if(SearchBox.Text.Length==0)RefreshHistoryView();
         else SearchBox.Clear();
     }
@@ -106,7 +106,7 @@ public partial class MainWindow
     {
         var button=(Button)sender;
         if(button.TemplatedParent is not DataGridColumnHeader {Column:{} column} ||
-            !Results.Columns.Contains(column) || !NumericFields.Contains(column.SortMemberPath))return;
+            !Results.Columns.Contains(column) || (column.SortMemberPath!="Clip.Start"&&!NumericFields.Contains(column.SortMemberPath)))return;
         string key=column.SortMemberPath;
         filters[key]=button;
         button.Tag=key;
@@ -120,6 +120,7 @@ public partial class MainWindow
         e.Handled=true;
         var button=(Button)sender;
         if(button.Tag is not string key)return;
+        if(key=="Clip.Start"){ChooseClips(button);return;}
         var values=rows.Select(r=>HistoryTools.Value(r,key)).OfType<double>().Where(double.IsFinite).ToArray();
         var old=limits.GetValueOrDefault(key,new Bounds(null,null));
         double min=Math.Min(values.DefaultIfEmpty(0).Min(),old.Low??double.PositiveInfinity);
@@ -207,10 +208,11 @@ public partial class MainWindow
         Dispatcher.InvokeAsync(()=>OpenSample(row,text.Tag as string=="folder"));
     }
 
-    void OpenSample(Entry row,bool folder)
+    async void OpenSample(Entry row,bool folder)
     {
         if(folder){RevealSample(row);return;}
-        if(!File.Exists(row.FileName) || !Path.GetExtension(row.FileName).Equals(".mkv",StringComparison.OrdinalIgnoreCase))
+        if(!await CheckLocation(row.FileName))return;
+        if(!Path.GetExtension(row.FileName).Equals(".mkv",StringComparison.OrdinalIgnoreCase))
         {Status.Text=T("NoPath");return;}
         try{using var player=Process.Start(new ProcessStartInfo(row.FileName){UseShellExecute=true});}
         catch(Exception error){Log(error.Message);Status.Text=T("Failed");}
