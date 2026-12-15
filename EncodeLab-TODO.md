@@ -97,7 +97,8 @@ Checked items indicate implemented features. Platform checks remain open until v
 ## 0.3.0 preview
 
 - [x] Grow sample history with the window while keeping the output controls accessible.
-- [ ] Verify the table height, column sizing and live footer at different Windows display scales. Benchmark the optional Details view before enabling it by default.
+- [ ] Verify the table height, column sizing and live footer at different Windows display scales.
+- [x] User confirmed no noticeable slowdown with Details enabled in normal use.
 
 ## 0.2.0 preview
 
@@ -109,7 +110,8 @@ Checked items are implemented in this build. Windows desktop, external viewer an
 - [x] User completed all three HEVC (H.265) AMF sample encodes in EncodeLab 0.6.0 with the quality preset and QP 21, 24 and 27. The 15-second clip started at 122 seconds and contained 375 frames at 1440 × 1080, 25 fps.
 - [x] User completed all nine Intel AV1 Quick Sync (`av1_qsv`) tests in EncodeLab 0.6.0 using medium, slow and slower at ICQ 21, 24 and 27. The final sample completed quality analysis for all 375 frames. New samples used a network share.
 - [ ] Verify real video encodes with H.264 and HEVC NVENC, H.264 and HEVC QSV, H.264 AMF and AV1 AMF on compatible hardware.
-- [ ] Test Video Compare on Windows with the matching FFV1 reference.
+- [x] User confirmed Video Compare works with SDR video after selecting the executable on Windows.
+- [ ] Test Video Compare with HDR video on Windows using the matching FFV1 reference.
 - [x] Show basic time-based progress during full and sample encodes. The batch percentage includes encoding and scoring when applicable.
 
 ## Source information
