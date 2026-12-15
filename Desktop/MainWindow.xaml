@@ -488,11 +488,11 @@
           </DataGrid.Columns>
          </DataGrid>
         </Grid>
-        <DataGrid x:Name="GpuGrid" Grid.Column="1" Visibility="Collapsed" Margin="8,0,0,0" IsReadOnly="True" AutoGenerateColumns="False" CanUserAddRows="False" RowHeight="Auto">
+        <DataGrid x:Name="GpuGrid" Grid.Column="1" Visibility="Collapsed" Margin="8,0,0,0" IsReadOnly="True" AutoGenerateColumns="False" CanUserAddRows="False">
           <DataGrid.Columns>
-            <DataGridTextColumn Header="{DynamicResource Encoder}" Binding="{Binding Codec}" Width="105"/>
-            <DataGridTextColumn Header="{DynamicResource SupportState}" Binding="{Binding State}" Width="120"/>
-            <DataGridTemplateColumn Header="{DynamicResource ProbeDetails}" Width="*">
+            <DataGridTextColumn Binding="{Binding Codec}" Width="105"/>
+            <DataGridTextColumn Binding="{Binding State}" Width="120"/>
+            <DataGridTemplateColumn Width="*">
              <DataGridTemplateColumn.CellTemplate><DataTemplate><TextBlock Margin="4" TextWrapping="Wrap" Text="{Binding Detail}"/></DataTemplate></DataGridTemplateColumn.CellTemplate>
             </DataGridTemplateColumn>
           </DataGrid.Columns>
@@ -507,7 +507,7 @@
  <StackPanel x:Name="AudioPane" Margin="16">
   <TextBlock Text="{DynamicResource AudioIntro}" TextWrapping="Wrap"/>
   <ScrollViewer MaxHeight="105" VerticalScrollBarVisibility="Auto"><TextBlock x:Name="Tracks" Margin="0,9" TextWrapping="Wrap"/></ScrollViewer>
-  <ComboBox x:Name="AudioMode" Width="180" HorizontalAlignment="Left" SelectedIndex="0" SelectionChanged="AudioChanged">
+  <ComboBox x:Name="AudioMode" Width="180" HorizontalAlignment="Left" SelectionChanged="AudioChanged">
    <ComboBoxItem Content="{DynamicResource Original}"/><ComboBoxItem Content="{DynamicResource ConvertAudio}"/><ComboBoxItem Content="{DynamicResource Omit}"/>
   </ComboBox>
   <TextBlock Text="{DynamicResource AudioSettings}" Margin="0,16,0,4"/>

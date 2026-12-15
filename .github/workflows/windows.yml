@@ -54,7 +54,10 @@ jobs:
             for ($i=0; $i -lt 60; $i++) {
               Start-Sleep -Milliseconds 500
               $process.Refresh()
-              if ($process.HasExited) { throw "Exited at startup" }
+              if ($process.HasExited) {
+                if (Test-Path dist/Settings/error.log) { Get-Content dist/Settings/error.log }
+                throw "Exited at startup ($($process.ExitCode))"
+              }
               if ($process.MainWindowTitle -like 'EncodeLab*' -and $process.Responding) { break }
             }
             if ($i -ge 60) { throw "No responsive EncodeLab window" }

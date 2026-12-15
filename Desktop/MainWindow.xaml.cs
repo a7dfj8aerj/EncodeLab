@@ -44,6 +44,7 @@ public partial class MainWindow : Window
         using var stream=typeof(MainWindow).Assembly.GetManifestResourceStream("English")!;
         english=JsonSerializer.Deserialize<Language>(stream)!;
         InitializeComponent();
+        AudioMode.SelectedIndex=0;
         refresh.Tick+=(_,_)=>PaintLive();
         try { var previous=Path.Combine(Root,"Settings","preferences.json");
             if(File.Exists(Settings))prefs=JsonSerializer.Deserialize<Preferences>(File.ReadAllText(Settings))??new();
@@ -110,6 +111,7 @@ public partial class MainWindow : Window
             Resources[key]=pack.strings.TryGetValue(key,out var value) && !string.IsNullOrWhiteSpace(value) ? value : fallback;
         MediaPickItem.Header=T("PickMedia");
         BenchmarkLanguage();
+        GpuGrid.Columns[0].Header=T("Encoder");GpuGrid.Columns[1].Header=T("SupportState");GpuGrid.Columns[2].Header=T("ProbeDetails");
         string[] keys=["Source","Interval","Encoder","PresetShort","Quality","MeanHeader","P1","P5","SsimHeader","PsnrHeader","Size","Elapsed","Jobs","When","Build","Path","SampleName"];
         if(ready){
             int mode=PlotMode.SelectedIndex;
