@@ -13,6 +13,12 @@ Checked items are implemented. Open items track planned work and verification.
 
 ## Next improvements
 
+- [ ] **Audio options for full encodes (high priority).** Show source tracks and provide Copy original, Encode and No audio modes.
+  - [ ] Default to Copy original for all source audio tracks when unspecified, including existing jobs. Use FFmpeg stream copy (`-c:a copy`) without re-encoding. Warn about incompatible tracks instead of silently converting or dropping them.
+  - [ ] In Encode mode, list audio encoders available in the selected FFmpeg build and show applicable bitrate or quality, sample rate and channel settings. Keep source rate and channels where supported.
+  - [ ] Offer No audio (`-an`) to omit audio entirely. Disable encoder settings for Copy and No audio. Handle silent sources and preserve track language and default flags where possible.
+  - [ ] Save choices per queue item and verify default copy, conversion and omission with single-track, multi-track and silent sources.
+
 - [ ] **Recover saved paths when running from a network share.** Detect UNC and mapped-drive launches. Check paths in the background and show the original location with Retry and Browse when unavailable. Store relative paths for samples inside the portable folder. Let users confirm a per-PC folder mapping to relink older history in bulk, preserving subfolders and the original PC's paths. Prompt for a trusted FFmpeg and ffprobe location on each PC if unavailable. Test from two PCs and with a disconnected share.
 
 - [ ] Add **Show supported encoders only** beside the video encoder selector. Keep software encoders visible and offer a way to show all detected hardware encoders.
