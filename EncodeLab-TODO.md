@@ -13,6 +13,12 @@ Checked items are implemented. Open items track planned work and verification.
 
 ## Next improvements
 
+- [ ] Add **Show supported encoders only** beside the video encoder selector. Keep software encoders visible and offer a way to show all detected hardware encoders.
+  - [ ] Run a short local test for each hardware encoder when selecting a new FFmpeg build. Reuse **Check GPU presets** results and refresh the dropdown after a scan.
+  - [ ] Cache results per FFmpeg build, GPU and driver. Refresh when any of these change and provide a manual rescan.
+  - [ ] Show a compatibility table in **Encoder details** with supported, partially supported, unsupported, untested and temporary failure states. Show per-preset details and error reasons. A single failed preset or temporary error should never permanently hide an encoder.
+  - [ ] Check mixed-GPU setups. When AV1 AMF reports error 30, keep working H.264 and HEVC AMF encoders and AV1 NVENC available.
+
 - [ ] Fix **Auto-adjust columns** in Sample History. Measure visible content and distribute spare width to truncated names, clip labels and results before shrinking anything. Keep the FFmpeg path compact. Verify resizing, maximizing, filtering and hiding columns with long filenames.
 - [ ] Add a **Clip** header filter with Excel-style checkboxes for distinct start times and durations. Allow one or several clips, Select all and Reset. Distinguish sources with matching timestamps. Combine with text and numeric filters.
 - [ ] Improve **Quality graph** readability. Add mouse-wheel zoom around the pointer, horizontal panning, a timeline slider and Reset view. Keep axis labels and hover scores legible in both themes.
@@ -97,7 +103,8 @@ Checked items are implemented in this build. Windows desktop, external viewer an
 
 - [ ] Verify UI, persistence, cancellation and comparison on Windows 10 and 11.
 - [x] User completed a six-test NVIDIA AV1 NVENC batch in EncodeLab 0.6.0. Presets p5, p6 and p7 ran at CQ 36 and 39 on a 15-second, 1440 × 1080, 25 fps sample. Quality analysis completed for all 375 frames of the final sample.
-- [ ] Verify H.264 and HEVC NVENC, Intel QSV and AMD AMF on compatible hardware.
+- [x] User ran **Check GPU presets** in 0.6.0. AV1, H.264 and HEVC NVENC and H.264 and HEVC AMF passed. AV1 AMF returned error 30. The QSV probes failed on this system.
+- [ ] Verify real video encodes with H.264 and HEVC NVENC, Intel QSV and AMD AMF on compatible hardware.
 - [ ] Test Video Compare on Windows with the matching FFV1 reference.
 - [x] Show basic time-based progress during full and sample encodes. The batch percentage includes encoding and scoring when applicable.
 
