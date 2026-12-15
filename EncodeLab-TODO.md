@@ -6,11 +6,21 @@ Checked items are implemented. Open items track planned work and verification.
 
 - [x] Keep the README focused on setup and the first comparison. Record version changes here and keep detailed instructions in the [user guide](GUIDE.md).
 
+## Next improvements
+
+- [ ] Fix **Auto-adjust columns** in Sample History. Measure visible content and distribute spare width to truncated names, clip labels and results before shrinking anything. Keep the FFmpeg path compact. Verify resizing, maximizing, filtering and hiding columns with long filenames.
+- [ ] Add a **Clip** header filter with Excel-style checkboxes for distinct start times and durations. Allow one or several clips, Select all and Reset. Distinguish sources with matching timestamps. Combine with text and numeric filters.
+- [ ] Improve **Quality graph** readability. Add mouse-wheel zoom around the pointer, horizontal panning, a timeline slider and Reset view. Keep axis labels and hover scores legible in both themes.
+- [ ] Give each sample a show/hide checkbox in the legend and display VMAF Mean, P1 and P5 beside its encoder, preset and quality. Show a dash for missing values. Keep the selected curves and zoom when toggling visibility.
+- [ ] Save per-frame metric values and timing information during sample analysis. Reuse the data across plots and restarts. For older samples, offer a one-time analysis for missing data and save the result. Invalidate stale data when inputs or scoring settings change. Verify that zoom, pan, reset and toggling curves start no FFmpeg processes.
+- [ ] Clarify the intended **Match quality** workflow with a concrete example of the input, target and expected result before redesigning it.
+
 ## 0.6.0 preview
 
 - [x] Add numeric filters, color scales, sample and folder shortcuts, CSV, multi-preset candidates and deterministic recommendations with clip and run scope.
 - [x] Include the 0.5.4 and 0.5.5 column controls in the GitHub source.
-- [ ] Check the new sample links, slider dragging, selected row contrast, saved column layouts and CSV import in Excel on Windows.
+- [x] User verified that opening prior history works, clicking a sample name plays the video and clicking its path opens the folder.
+- [ ] Check slider dragging, selected row contrast, saved column layouts and CSV import in Excel on Windows.
 
 ## 0.5.5 preview
 
@@ -35,7 +45,7 @@ Checked items are implemented. Open items track planned work and verification.
 ## 0.5.1 preview
 
 - [x] Recognize GUI and command-line editions of MediaInfo. Show the CLI report in a separate, copyable window and support changing the executable with right-click or Shift+click.
-- [ ] Test both MediaInfo editions on Windows, including opening a saved CLI path and switching to the GUI edition.
+- [x] User verified that both the MediaInfo CLI and GUI editions work on Windows.
 
 ## 0.5.0 preview
 
