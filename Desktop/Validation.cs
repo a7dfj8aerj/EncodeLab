@@ -158,11 +158,46 @@ public partial class MainWindow
                     new Profile("libsvtav1","4",24+i),@"C:\demo"+i+".mkv",5000000-i*1000000,10,
                     new Quality(98-i,.99,40,92-i,95-i),1));
             }
+            limits["Scores.Vmaf"]=new Bounds(96,null);
+            limits["MiB"]=new Bounds(null,3);
+            RefreshHistoryView();
+            if(Results.Items.Count!=1)throw new Exception("Combined VMAF and size filters");
+            ColorToggle.IsChecked=true;
+            ClearAllFilters(this,new RoutedEventArgs());
+            if(Results.Items.Count!=4 || Results.Tag==null)throw new Exception("Color scale and filter reset");
+            ColorToggle.IsChecked=false;
             Results.SelectAll();
             if(SelectedRows().Length<4)throw new Exception("Multiple sample selection");
             await System.Windows.Threading.Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
             FitNow();
             if(Results.Columns[14].ActualWidth>135)throw new Exception("FFmpeg column not compact");
+            StartManualSizing(Results);
+            if (prefs.AutoFit || FitColumns.IsChecked == true)
+                throw new Exception("Manual sizing did not disable automatic fitting");
+            ApplyVisibility(Results, ["Build","FileName"]);
+            PersistColumns(Results);
+            ApplyVisibility(Results, null);
+            ApplyVisibility(Results, prefs.HiddenHistory);
+            if (Results.Columns[14].Visibility != Visibility.Collapsed ||
+                Results.Columns[15].Visibility != Visibility.Collapsed ||
+                Results.Columns[0].Visibility != Visibility.Visible)
+                throw new Exception("History visibility was not restored");
+            ApplyVisibility(Results, null);
+            var manualColumn=Results.Columns[5];
+            if(!Results.CanUserResizeColumns || manualColumn.MinWidth!=ManualColumnMinimum)
+                throw new Exception("Manual history sizing still constrained by auto-fit");
+            manualColumn.Width=52;
+            Results.UpdateLayout();
+            FitNow();
+            if(Math.Abs(manualColumn.ActualWidth-52)>1)
+                throw new Exception("Auto-fit overwrote manual history width");
+            FitColumns.IsChecked=true;
+            FitNow();
+            FitColumns.IsChecked=false;
+            Results.UpdateLayout();
+            if(Math.Abs(manualColumn.ActualWidth-52)>1)
+                throw new Exception("Manual history width was not restored");
+            FitColumns.IsChecked=true;
             Tabs.SelectedItem=ChartsTab;
             PlotMode.SelectedIndex=1;
             await System.Windows.Threading.Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
@@ -203,6 +238,14 @@ public partial class MainWindow
                 BenchmarkTable.Items.Count!=2||BenchMedians.Items.Count!=2||BenchDelta.Text.Length==0||
                 BenchmarkTable.ActualHeight<96||BenchmarkTable.ActualWidth<760)
                 throw new Exception("Compact benchmark table layout");
+            StartManualSizing(BenchmarkTable);
+            BenchmarkTable.Columns[2].Width=88;
+            ApplyVisibility(BenchmarkTable, ["Entry.MiB"]);
+            PersistColumns(BenchmarkTable);
+            if (prefs.BenchmarkWidths?[2] != 88 || BenchmarkTable.Columns[5].Visibility != Visibility.Collapsed ||
+                Results.Columns[5].Visibility != Visibility.Visible)
+                throw new Exception("Independent benchmark column layout failed");
+            ApplyVisibility(BenchmarkTable, null);
             BenchmarkTable.Items.SortDescriptions.Add(new System.ComponentModel.SortDescription(
                 BenchmarkTable.Columns[2].SortMemberPath,System.ComponentModel.ListSortDirection.Ascending));
             if(((RunDisplay)BenchmarkTable.Items[0]).Entry.Number!=2||

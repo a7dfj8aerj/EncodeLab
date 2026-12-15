@@ -20,40 +20,52 @@ public partial class MainWindow
         fitTimer.Tick+=(_,_)=>{fitTimer.Stop();FitNow();};
         rows.CollectionChanged+=(_,_)=>ScheduleFit();
         FitColumns.IsChecked=prefs.AutoFit;
-        RestoreWidths();
-        Results.CanUserResizeColumns=!prefs.AutoFit;
+        ApplyColumnSizing();
         Results.AddHandler(ScrollViewer.ScrollChangedEvent,new ScrollChangedEventHandler((_,e)=>{
             if(e.VerticalChange!=0 && Results.IsVisible)ScheduleFit();
         }));
     }
+    const double ManualColumnMinimum = 40;
+
+    void ApplyColumnSizing()
+    {
+        if (!prefs.AutoFit)
+        {
+            foreach (var column in Results.Columns)
+                column.MinWidth = ManualColumnMinimum;
+            RestoreWidths();
+        }
+    }
+
     void RestoreWidths()
     {
-        if(!prefs.AutoFit && prefs.Widths is {} widths && widths.Length==Results.Columns.Count)
-            for(int i=0;i<widths.Length;i++)Results.Columns[i].Width=Math.Clamp(widths[i],40,2000);
+        if(!prefs.AutoFit && prefs.Widths is {} widths && widths.Length<=Results.Columns.Count)
+            for(int i=0;i<widths.Length;i++)Results.Columns[i].Width=Math.Max(ManualColumnMinimum,widths[i]);
     }
     void StoreWidths()
     {
-        if(!prefs.AutoFit) prefs=prefs with{Widths=Results.Columns.Select(c=>Math.Max(40,c.ActualWidth)).ToArray()};
+        if(!prefs.AutoFit) prefs=prefs with{Widths=Results.Columns.Select(c=>ColumnWidth(c)).ToArray()};
     }
     void ChangeFit(object sender,RoutedEventArgs args)
     {
         if(initializing)return;
         StoreWidths();
         prefs=prefs with{AutoFit=FitColumns.IsChecked==true};
-        Results.CanUserResizeColumns=!prefs.AutoFit;
-        RestoreWidths();ScheduleFit();Save();
+        ApplyColumnSizing();
+        ScheduleFit();
+        if (ready) Save();
     }
     void GridReady(object sender,RoutedEventArgs args)=>ScheduleFit();
     void GridChanged(object sender,SizeChangedEventArgs args)=>ScheduleFit();
     void ScheduleFit()
     {
-        if(initializing||!Results.IsLoaded)return;
+        if(initializing||!prefs.AutoFit||!Results.IsLoaded)return;
         fitTimer.Stop();fitTimer.Start();
     }
 
     void FitNow()
     {
-        if(!Results.IsVisible||Results.ActualWidth<100)return;
+        if(!prefs.AutoFit||!Results.IsVisible||Results.ActualWidth<100)return;
         var columns=Results.Columns;
         double dpi=VisualTreeHelper.GetDpi(Results).PixelsPerDip;
         var cell=new Typeface(Results.FontFamily,FontStyles.Normal,FontWeights.Normal,FontStretches.Normal);
@@ -67,8 +79,11 @@ public partial class MainWindow
             return Math.Ceiling(size)+(heading?36:21);
         }
         double[] sizes=columns.Select(c=>Width(c.Header?.ToString()??"",true)).ToArray();
-        for(int i=0;i<columns.Count;i++)columns[i].MinWidth=sizes[i];
-        if(!prefs.AutoFit)return;
+        for(int i=0;i<columns.Count;i++){
+            if(NumericFields.Contains(columns[i].SortMemberPath))sizes[i]+=24;
+            columns[i].MinWidth=sizes[i];
+        }
+        sizes[16]=Math.Max(165,sizes[16]);
         // Measure the realized viewport plus a small leading sample. Avoid scanning years of history on resize.
         var panel=FindVisual<ScrollViewer>(Results);
         int start=panel?.CanContentScroll==true?(int)panel.VerticalOffset:(int)((panel?.VerticalOffset??0)/Results.RowHeight);
@@ -85,9 +100,9 @@ public partial class MainWindow
         sizes[0]=Math.Clamp(sizes[0],Math.Max(115,columns[0].MinWidth),Math.Max(400,columns[0].MinWidth));
         sizes[14]=Math.Max(96,sizes[14]);
         sizes[15]=Math.Max(125,sizes[15]);
-        double room=Results.ActualWidth-SystemParameters.VerticalScrollBarWidth-5-sizes.Sum();
-        if(room<0)sizes[0]=Math.Max(Math.Max(110,columns[0].MinWidth),sizes[0]+room);
-        else sizes[15]+=Math.Min(room,Math.Max(0,315-sizes[15]));
+        double room=Results.ActualWidth-SystemParameters.VerticalScrollBarWidth-5-sizes.Where((_,i)=>columns[i].Visibility==Visibility.Visible).Sum();
+        if(room<0 && columns[0].Visibility==Visibility.Visible)sizes[0]=Math.Max(Math.Max(110,columns[0].MinWidth),sizes[0]+room);
+        else if(room>0)sizes[15]+=Math.Min(room,Math.Max(0,315-sizes[15]));
         for(int i=0;i<sizes.Length;i++)if(Math.Abs(columns[i].ActualWidth-sizes[i])>.5)columns[i].Width=sizes[i];
     }
     static TChild? FindVisual<TChild>(DependencyObject root) where TChild:DependencyObject
@@ -118,13 +133,24 @@ public partial class MainWindow
     {
         Entry[] data=sender==ExportSelected?SelectedRows():Results.Items.Cast<Entry>().ToArray();
         if(data.Length==0)return;
-        var dialog=new SaveFileDialog{Title=T("Export"),Filter=T("TextFiles")+"|*.txt",DefaultExt=".txt",AddExtension=true,
-            FileName="EncodeLab-"+DateTime.Now.ToString("yyyyMMdd-HHmmss")+".txt",OverwritePrompt=true};
+        var dialog=new SaveFileDialog{Title=T("Export"),Filter=T("TextFiles")+"|*.txt|CSV (*.csv)|*.csv",DefaultExt="",AddExtension=true,
+            FileName="EncodeLab-"+DateTime.Now.ToString("yyyyMMdd-HHmmss"),OverwritePrompt=true};
         if(dialog.ShowDialog(this)!=true)return;
         try{
-            if(!dialog.FileName.EndsWith(".txt",StringComparison.OrdinalIgnoreCase))throw new IOException(T("TextFiles"));
-            File.WriteAllText(dialog.FileName,Insights.Text(data,Results.Columns.Select(c=>c.Header.ToString()??"")),new UTF8Encoding(true));
-            Status.Text=T("Exported")+"  "+dialog.FileName;
+            string path=dialog.FileName;
+            if(!Path.HasExtension(path)){
+                path+=dialog.FilterIndex==2?".csv":".txt";
+                if(File.Exists(path) && MessageBox.Show(this,path+Environment.NewLine+T("ReplaceExport"),
+                    Title,MessageBoxButton.YesNo,MessageBoxImage.Question,MessageBoxResult.No)!=MessageBoxResult.Yes)return;
+            }
+            var headers=Results.Columns.Select(c=>c.Header.ToString()??"");
+            string content=Path.GetExtension(path).ToLowerInvariant() switch {
+                ".csv"=>HistoryTools.Csv(data,headers),
+                ".txt"=>Insights.Text(data,headers),
+                _=>throw new IOException(T("TextFiles"))
+            };
+            File.WriteAllText(path,content,new UTF8Encoding(true));
+            Status.Text=T("Exported")+"  "+path;
         }catch(Exception ex){Log(ex.Message);Status.Text=T("Failed");}
     }
 }

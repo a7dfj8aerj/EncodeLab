@@ -1,5 +1,11 @@
 # EncodeLab · To do
 
+## 0.6.0 preview
+
+- [x] Add numeric filters, color scales, sample and folder shortcuts, CSV, multi-preset candidates and deterministic recommendations with clip and run scope.
+- [x] Include the 0.5.4 and 0.5.5 column controls in the GitHub source.
+- [ ] Check the new sample links, slider dragging, selected row contrast, saved column layouts and CSV import in Excel on Windows.
+
 ## 0.5.3 preview
 
 - [x] Replace the benchmark text block with a sortable results table, visible units, separate medians and the change in elapsed time for Basic vs Details.
@@ -87,6 +93,18 @@ Checked items are implemented in this build. Windows desktop, external viewer an
 
 ## Sample test
 
+- [x] Add a **Color scale** toggle to Sample History and remember the preference. Apply an Excel-style continuous red–yellow–green background gradient independently to each numeric results column using the visible rows. Red marks the worst value, yellow the midpoint and green the best.
+  - [x] Higher is better for VMAF Mean, P1, P5, SSIM and PSNR. Lower is better for Size (MiB) and Time (s). Recalculate after filtering. Leave missing values and columns with identical values neutral. Keep numbers and selected rows readable in light and dark themes.
+
+- [x] Add Excel-style filters to Sample History column headers. For numeric columns such as VMAF Mean, P1, P5, SSIM, PSNR, Size (MiB) and Time (s), show a two-handle range slider with visible minimum and maximum values. Let users drag either limit independently and update the visible rows live without ticking individual values.
+  - [x] Combine filters across columns and with the text search. For example, set VMAF Mean ≥ 95 and Size ≤ 3 MiB. Keep rows meeting both limits, including the boundary values.
+  - [x] Mark filtered headers, provide a reset for each filter and a Clear all filters action, and preserve the underlying history.
+
+- [x] In Sample History, single-click the sample name to play the encoded sample in the default Windows media player.
+- [x] Single-click the sample path to open its containing folder in File Explorer with the sample selected. Keep Ctrl+click and Shift+click available for multi-selection in both columns.
+
+- [x] Add CSV (.csv) alongside TXT (.txt) in Sample History’s **Save as text** dialog. Export selected rows or all filtered rows in the current sort order with headers and full paths. Use UTF-8 and correctly escape commas, quotes and line breaks. Verify Turkish characters and filenames containing commas in Excel.
+
 - [x] Add **Save as text** to Sample History. Export all rows matching the current filter or only selected rows to a UTF-8 .txt file. Preserve the current sort order and include column headers, tab-separated values and full untruncated paths.
 
 - [x] Allow multiple Sample History rows to be selected with Ctrl+click and Shift+click. Keep the selection when switching to Quality graph. Plot selected should overlay one line per sample for the chosen metric (VMAF, SSIM or PSNR).
@@ -137,12 +155,19 @@ Checked items are implemented in this build. Windows desktop, external viewer an
 
 ## Encoding and analysis
 
+- [x] Fix **Match quality → Add candidate** for multiple selected speed presets. Add one candidate per distinct selected preset in a single click, using the chosen encoder, FFmpeg build, options and quality search range. Preserve single-selection behavior and skip duplicates.
+  - [x] With presets 2, 3 and 4 checked and CRF values 24, 27 and 30, expect three candidates, each searching 24–30. Click again to confirm the list stays at three. Check the existing ten-candidate limit before adding the group.
+
 - [x] Add a **Quality vs Size** graph using Sample History results for the same source, start time and duration. Plot sample size (MiB) or average bitrate on the horizontal axis and VMAF, SSIM or PSNR on the vertical axis. Use a separate curve for each encoder and preset, with points for the tested CRF or equivalent quality setting. On hover, show the setting, measured quality, size and encoding time. Highlight the smallest result meeting the chosen quality threshold. Mark an estimated knee only when enough measured points support it.
 
 - [x] Replace VMAF/MiB in Sample History with separate sortable **VMAF P1** and **VMAF P5** columns. Keep VMAF Mean and Size (MiB) visible. Preserve metric selection for recommendations.
   - [x] Compute each clip’s 1st and 5th percentile from individual frame scores during the existing VMAF pass. Explain in tooltips that these values are the lower percentile cutoffs, not averages of the worst frames.
   - [x] Store the percentiles in history and include them in text exports. Show a dash for unavailable measurements or older entries without frame data. Test against known scores, including short clips and repeated values.
 - [x] Recommend CRF and preset from sample scores, size and time.
+
+- [x] Investigate **Min. score → Recommend** in v0.5.4. A qualifying encode can appear larger than another passing result, and the selection can vary. Show the comparison scope, combined size and lowest clip score so the highlighted row is clear.
+  - [x] Test VMAF ≥ 95 with two clips. If A produces 1 + 5 MiB and B produces 2 + 2 MiB and all scores pass, B should win across both clips. If B falls below 95 on either clip, A should win. For a single clip, select the smallest passing sample.
+  - [x] Repeat with the same candidates after sorting, changing the selected row within the run and clicking Recommend again. Check filters, multiple runs, missing clips and exact ties. Ensure a stable winner for identical inputs and make any change in scope visible.
 - [x] Integrate Video Compare.
 - [x] Plot quality scores over time.
 - [x] Add static HDR support and metadata checks within the 0.4.0 scope.

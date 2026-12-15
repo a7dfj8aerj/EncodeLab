@@ -117,13 +117,13 @@ public partial class MainWindow
 
     bool Filter(object obj)
     {
-        if(obj is not Entry r)return false;
-        string text=$"{r.Source} {r.Profile.Encoder} {r.Profile.Preset} {r.Setting} {r.Stamp} {r.Build} {r.Interval} {r.RunId}";
+        if(obj is not Entry r || !PassesRanges(r))return false;
+        string text=$"{r.Source} {r.SampleName} {r.Profile.Encoder} {r.Profile.Preset} {r.Setting} {r.Stamp} {r.Build} {r.Interval} {r.RunId}";
         return SearchBox.Text.Split(' ',StringSplitOptions.RemoveEmptyEntries).All(word=>text.Contains(word,StringComparison.OrdinalIgnoreCase));
     }
     void SearchChanged(object sender,TextChangedEventArgs args)
     {
-        if(!initializing){Results.Items.Refresh();ScheduleFit();RefreshButtons();}
+        if(!initializing)RefreshHistoryView();
     }
     void ClearHistory(object sender,RoutedEventArgs args)
     {
@@ -149,15 +149,20 @@ public partial class MainWindow
     void Recommend(object sender,RoutedEventArgs e)
     {
         if(Results.SelectedItem is not Entry selected){Status.Text=T("SelectRow");return;}
-        if(!double.TryParse(Threshold.Text.Replace(',','.'),NumberStyles.Float,CultureInfo.InvariantCulture,out double limit)||!double.IsFinite(limit)||limit<0)
+        if(!double.TryParse(Threshold.Text.Replace(',','.'),NumberStyles.Float,CultureInfo.InvariantCulture,out double limit)||!double.IsFinite(limit)||limit<0||ScoreName=="SSIM"&&limit>1||ScoreName.StartsWith("VMAF")&&limit>100)
         {Status.Text=T("ScoreInput");return;}
-        var group=rows.Where(x=>x.RunId==selected.RunId && x.Build==selected.Build).ToArray();
-        var choice=History.Recommend(group,selected.PlannedClips,ScoreName,limit);
-        if(choice==null){Status.Text=T("NoMatch");return;}
-        SearchBox.Clear();
+        bool single=SingleClip.IsChecked==true;
+        var group=Results.Items.Cast<Entry>().Where(x=>x.RunId==selected.RunId && x.Build==selected.Build
+            && x.Source==selected.Source && (x.Scorer??x.Build)==(selected.Scorer??selected.Build)
+            && (!single || x.Clip==selected.Clip)).ToArray();
+        int count=single?1:selected.PlannedClips;
+        var choice=History.Recommend(group,count,ScoreName,limit);
+        string scope=single?selected.Interval:string.Format(T("AllClips"),count);
+        if(choice==null){Status.Text=scope+" · "+T("NoMatch");return;}
+        var total=group.Where(x=>x.Profile==choice.Profile).Sum(x=>x.MiB);
         Results.SelectedItem=choice;
         Results.ScrollIntoView(choice);
-        Status.Text=$"{T("Recommend")}  ·  {choice.Profile.Encoder}  ·  {choice.Profile.Preset}  ·  {choice.Setting}  ·  {ScoreName} ≥ {limit}";
+        Status.Text=$"{scope} · {choice.Profile.Encoder} / {choice.Profile.Preset} · {choice.Setting} · {total:F3} MiB · {T("Weakest")} {ScoreName} {choice.Metric(ScoreName):G6} ≥ {limit} · {selected.RunId}";
     }
 
     Task Execute(int mode)=>Work("Working",async token=>{
@@ -228,7 +233,7 @@ public partial class MainWindow
                 var row=new Entry(runId,when,s.Path,pair.FFmpeg,c,p,path,new FileInfo(path).Length,item.Time.Elapsed.TotalSeconds,quality,jobs,clips.Length);
                 try{History.Append(Store,row);}catch(Exception e){lost=true;Log(e.Message);}
                 rows.Insert(0,row);
-                Results.SelectedItem=row;
+                if(Results.Items.Contains(row))Results.SelectedItem=row;
                 recorded=true;
             }
             catch(Exception ex) when(ex is not OperationCanceledException)

@@ -1,3 +1,13 @@
+# EncodeLab 0.6.0 verification
+
+The Windows x64 app cross-compiled on Linux with warnings treated as errors. Linux software checks passed with FFmpeg 7.1.6 (150 checks) and FFmpeg 7.0.2 static with libvmaf (139 checks). Counts include repeated tests. New cases cover single and multiple intervals, ties, incomplete candidates, preset expansion, the candidate limit, numeric bounds, color direction and CSV quoting.
+
+Windows checks include column sizing, visibility, combined filters and resetting the color range in --check-layout. Manual checks remain for dragging sliders, opening samples and Explorer, CSV import in Excel, display scaling, hardware encoders and external viewers.
+
+# 0.5.5 column controls
+
+The Windows x64 build was cross-compiled on Linux. The Windows layout test includes manual sizing and visibility restoration for both tables. Mouse interactions and preference persistence across Windows launches still require Windows testing.
+
 # EncodeLab 0.5.3 verification
 
 The .NET 10 SDK cross-compiled the self-contained Windows x64 WPF app on Linux with warnings treated as errors. FFmpeg 7.1.6 passed 140 checks and FFmpeg 7.0.2 static with libvmaf passed 128 checks. Counts include repeated checks across builds.

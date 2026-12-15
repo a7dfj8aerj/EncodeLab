@@ -11,7 +11,8 @@ using static EncodeLab.Core.Engine;
 namespace EncodeLab.Desktop;
 
 public record Language(string language,string locale,Dictionary<string,string> strings);
-public record Preferences(string Locale="en-US",string Tool="",int Theme=0,string[]? Builds=null,string ComparePath="",string MediaInfoPath="",bool AutoFit=true,double[]? Widths=null);
+public record Preferences(string Locale="en-US",string Tool="",int Theme=0,string[]? Builds=null,string ComparePath="",string MediaInfoPath="",bool AutoFit=true,double[]? Widths=null,
+    string[]? HiddenHistory=null, string[]? HiddenBenchmark=null, double[]? BenchmarkWidths=null, bool ColorScale=false);
 
 public partial class MainWindow : Window
 {
@@ -71,10 +72,12 @@ public partial class MainWindow : Window
         RestoreWorkspace();
         PlotMode.ItemsSource=new[]{T("Timeline"),T("QualitySize"),T("QualityRate")};
         PlotMode.SelectedIndex=0;
+        InitializeColumns();
         LoadHistoryPanel();
         initializing=false;
         RefreshPlan();
         Results.Items.Filter=Filter;
+        InitializeHistoryTools();
         SyncPlot();
         RefreshButtons();
     }
@@ -101,7 +104,7 @@ public partial class MainWindow : Window
             Resources[key]=pack.strings.TryGetValue(key,out var value) && !string.IsNullOrWhiteSpace(value) ? value : fallback;
         MediaPickItem.Header=T("PickMedia");
         BenchmarkLanguage();
-        string[] keys=["Source","Interval","Encoder","PresetShort","Quality","MeanHeader","P1","P5","SsimHeader","PsnrHeader","Size","Elapsed","Jobs","When","Build","Path"];
+        string[] keys=["Source","Interval","Encoder","PresetShort","Quality","MeanHeader","P1","P5","SsimHeader","PsnrHeader","Size","Elapsed","Jobs","When","Build","Path","SampleName"];
         if(ready){
             int mode=PlotMode.SelectedIndex;
             PlotMode.ItemsSource=new[]{T("Timeline"),T("QualitySize"),T("QualityRate")};
@@ -300,6 +303,10 @@ public partial class MainWindow : Window
     void Reveal(object sender,RoutedEventArgs e)
     {
         if(Results.SelectedItem is not Entry r)return;
+        RevealSample(r);
+    }
+    void RevealSample(Entry r)
+    {
         try {
             if(!File.Exists(r.FileName)){Status.Text=T("NoPath");return;}
             Process.Start(new ProcessStartInfo(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows),"explorer.exe"),

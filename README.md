@@ -1,6 +1,19 @@
-# EncodeLab 0.5.3 · Windows x64 preview
+# EncodeLab 0.6.0 · Windows x64 preview
 
 Extract the ZIP to a writable folder and run **EncodeLab.exe**. The unsigned Windows build includes the .NET 10 desktop runtime. To upgrade, close both versions, copy your **Settings** folder into the newly extracted folder before launching, and leave existing sample files in place. Copy your own Tools folder if you used one. Keep your previous application folder until you have checked the new version.
+
+## 0.6.0 · Filter and compare samples
+
+- Use the funnel in a numeric header to drag the lower and upper limits. For example, raise VMAF Mean to 95 and lower Size to 3 MiB. Both limits are inclusive. Active filters combine with search. Reset a single column from its funnel or click × beside the search field to clear all filters.
+- Enable **Color scale** to compare the visible results. Green marks high quality, short encoding times and small files. Yellow marks the midpoint and red the opposite end. Each column uses its own range. Missing, nonfinite and constant values stay neutral.
+- Click **Sample name** to play the encoded MKV in the default player or **Sample path** to select it in Explorer. Ctrl and Shift preserve multi-selection.
+- **Save as text** offers tab-separated TXT and comma-separated CSV with UTF-8 encoding. Choose the selected rows or the full filtered list. Exports include hidden columns and full paths.
+- **Recommend** uses visible rows from the selected run, source and builds. By default, every planned interval must be present and pass the minimum. The result shows the smallest combined size, the lowest score and the run ID. **This clip** restricts the comparison to the selected interval. Equal sizes favor shorter total encoding time, then a fixed profile order.
+- In **Match quality**, select multiple batch presets and click **Add candidate** once. Each preset gets the same quality range. The app skips duplicates and checks the ten-candidate limit before adding the group. With a single preset, the active speed controls the candidate.
+
+## 0.5.5 · Table columns
+
+In Sample history or the benchmark report, click **Columns…**. Uncheck columns to hide them, enter widths and click **Apply**. **Reset all** restores all columns and the default sizing for that table. Dragging a header divider or entering a width switches to manual sizing. Each table remembers its own layout. Full text exports and copied reports include hidden columns.
 
 ## 0.5.3 · Benchmark results
 
@@ -28,8 +41,8 @@ Open a video, then click **Open in MediaInfo**. Both the GUI and the command-lin
 
 - Drop a video onto the window. On first use, select ffmpeg.exe with ffprobe.exe beside it. After validation EncodeLab opens the dropped video. Cancelling leaves the current source unchanged.
 - Widen the window for additional source metadata where available. **Open in MediaInfo** opens the current source using your selected MediaInfo edition. If needed, choose your trusted MediaInfo.exe once. EncodeLab remembers the location.
-- In **Sample history**, use Ctrl+click to select individual rows or Shift+click for a range. **Save as text** exports the selected rows or all rows matching the filter in the displayed sort order, with headers and full paths. The UTF-8 text file uses tab separators. Check the paths before sharing it.
-- Use **Auto-adjust columns** to fit headers and visible results. FFmpeg paths stay compact. Turn it off to resize columns manually. The app remembers manual widths.
+- In **Sample history**, use Ctrl+click to select individual rows or Shift+click for a range. **Save as text** exports the selected rows or all rows matching the filter in the displayed sort order, with headers and full paths. TXT uses tabs and CSV uses commas. Check the paths before sharing it.
+- Use **Auto-adjust columns** to fit headers and visible results. FFmpeg paths stay compact. Drag a divider to switch to manual sizing. The app remembers manual widths.
 - VMAF Mean, P1 and P5 replace the previous quality-to-size ratio. VMAF requires an FFmpeg build with libvmaf. New tests calculate both percentiles during scoring. Existing history still loads and shows a dash for missing values. Run a new sample to populate them.
 - P1 and P5 are lower cutoffs at the first and fifth percentiles of sorted frame scores. A P5 of 86 means roughly 5% of frames scored 86 or less. Ties and short clips affect this interpretation. The average of those low frames can be lower. Use the timeline to inspect where the dips occur.
 - Try Mean 95, P5 90 or P1 85 as starting thresholds. Choose one metric at a time and check the actual picture. The right target depends on the footage and viewing conditions.
@@ -72,7 +85,7 @@ In **Sample history**, select the rows to compare. Open **Quality graph**, choos
 - **Quality over time** overlays VMAF, SSIM or PSNR for selected samples. Move the pointer across the plot to see each score in the legend. Matching clips use source timestamps. Different sources or intervals trigger a warning and use time relative to each clip start. The active FFmpeg build reads the source and sample files again to measure frames. Logs are temporary.
 - **Quality vs Size** uses stored results. Select one row to include all filtered results for that source path, start and duration. Select several rows from the same clip to compare just those rows. Each curve groups matching encoder, preset, options and builds. Hover over a point to inspect its setting, score, size and encoding time. Missing and nonfinite scores are omitted.
 - **Quality vs Bitrate** uses the same results with estimated kilobits per second calculated from sample bytes and clip duration. Sample size includes MKV overhead.
-- The gold ring marks the smallest sample meeting the chosen floor on this clip. **Recommend** checks every planned clip in the chosen run. A gold diamond estimates where increasing file size gives diminishing quality gains. This requires at least four distinct quality settings with increasing size and quality and a clear bend. Try CRF 21, 24, 27, 30 and 33 on a single preset. A straight or sparse curve can have no marker.
+- The gold ring marks the smallest sample meeting the chosen floor on this clip. **Recommend** checks every planned clip by default. A gold diamond estimates where increasing file size gives diminishing quality gains. This requires at least four distinct quality settings with increasing size and quality and a clear bend. Try CRF 21, 24, 27, 30 and 33 on a single preset. A straight or sparse curve can have no marker.
 
 ### HDR### HDR
 
@@ -95,7 +108,7 @@ Open **Encoder details → Benchmark…**. Select an encoder available in the ac
 
 ## Progress and history
 
-- Sample history, Activity log and Encoder details grow with the available window height. The toolbar and output controls stay in place. On short displays scroll the middle area to reach the table. Turn off **Auto-adjust columns** to resize columns by dragging a header divider. Hover over a shortened filename or path to see it in full.
+- Sample history, Activity log and Encoder details grow with the available window height. The toolbar and output controls stay in place. On short displays scroll the middle area to reach the table. Drag a header divider to resize a column. Hover over a shortened filename or path to see it in full.
 - During an encode, the footer shows actual FFmpeg output frames and elapsed time. For full encodes a total is shown only when ffprobe provides a positive video stream frame count. Samples show the current count. Unknown durations show processed media time. No extra frame-counting pass is used.
 - The footer displays the current FFmpeg speed multiplier when available. It can differ from the end-to-end benchmark factor, particularly on short jobs. Check **Details** during encoding to display available FPS, estimated time left for this encode, bitrate and current output size. Estimates can fluctuate. FFmpeg may report zero or omit fields until it produces output. A 500 ms UI timer reads the latest complete record per job. Scoring reads FFmpeg progress from the same process that calculates the metrics. No additional video pass is required.
 - The batch clock includes scoring. The per-job clock continues until scoring ends. Each active job has a separate line. The last job and batch elapsed times remain after completion or cancellation until the next operation.

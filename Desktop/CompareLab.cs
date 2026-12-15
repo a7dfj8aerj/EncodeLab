@@ -23,12 +23,16 @@ public partial class MainWindow
     void AddCandidate(object sender,RoutedEventArgs e)=>Edit(()=>{
         if(tools==null||spec==null||source==null)throw new ArgumentException("NoSource");
         if(!source.CanMeasure||spec.Mode=="")throw new ArgumentException("MatchSDR");
-        var p=Profiles(false)[0];
-        var values=Profiles(true).Select(x=>x.Crf).ToArray();
-        var candidate=new Candidate(tools,p,values.Min(),values.Max());
-        if(!contest.Any(x=>x.Tools.FFmpeg==candidate.Tools.FFmpeg&&x.Profile.Encoder==p.Encoder&&x.Profile.Preset==p.Preset&&
-            x.Profile.Extra==p.Extra&&x.Min==candidate.Min&&x.Max==candidate.Max))contest.Add(candidate);
-        Candidates.SelectedItem=candidate;
+        var profiles=Profiles(true);
+        if(profiles.Select(p=>p.Preset).Distinct().Count()==1)
+        {
+            var active=Profiles(false)[0];
+            profiles=profiles.Select(p=>p with {Preset=active.Preset}).ToArray();
+        }
+        var additions=HistoryTools.NewCandidates(tools,profiles,contest);
+        foreach(var candidate in additions)contest.Add(candidate);
+        if(additions.Length>0) Candidates.SelectedItem=additions[^1];
+        Status.Text=string.Format(T("AddedCandidates"),additions.Length,contest.Count);
     });
     void RemoveCandidate(object sender,RoutedEventArgs e)=>Edit(()=>{
         if(Candidates.SelectedItem is Candidate item)contest.Remove(item);

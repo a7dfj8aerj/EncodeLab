@@ -1,0 +1,218 @@
+using System.Windows.Documents;
+using System.Diagnostics;
+using System.Globalization;
+using System.IO;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
+using System.Windows.Data;
+using System.Windows.Input;
+using System.Windows.Media;
+using EncodeLab.Core;
+
+namespace EncodeLab.Desktop;
+
+public sealed class ResultColor : IMultiValueConverter
+{
+    static readonly Brush[] Ramp=Enumerable.Range(0,101).Select(index=>{
+        Color color=index<=50
+            ? Color.FromArgb(89,235,(byte)(65+index*3),60)
+            : Color.FromArgb(89,(byte)(235-4*(index-50)),(byte)(215-(index-50)),76);
+        var brush=new SolidColorBrush(color);
+        brush.Freeze();
+        return (Brush)brush;
+    }).ToArray();
+
+    public object Convert(object[] values,Type type,object parameter,CultureInfo culture)
+    {
+        if(values is [Entry row, string field, false, Dictionary<string,(double Low,double High)> ranges]
+            && ranges.TryGetValue(field,out var range)
+            && HistoryTools.Value(row,field) is double value
+            && HistoryTools.Rank(field,value,range.Low,range.High) is double rank)
+            return Ramp[(int)Math.Round(rank*100)];
+        return Brushes.Transparent;
+    }
+    public object[] ConvertBack(object value,Type[] types,object parameter,CultureInfo culture)
+        =>throw new NotSupportedException();
+}
+
+public partial class MainWindow
+{
+    static readonly string[] ColoredFields=["Scores.Vmaf","Scores.P1","Scores.P5","Scores.Ssim","Scores.Psnr","MiB","Seconds"];
+    static readonly string[] NumericFields=[..ColoredFields,"Profile.Crf","Jobs"];
+    readonly Dictionary<string,Bounds> limits=new();
+    readonly Dictionary<string,Button> filters=new();
+    bool historyReady;
+
+    void InitializeHistoryTools()
+    {
+        Results.Columns[16].DisplayIndex=1;
+        Results.AddHandler(Mouse.PreviewMouseUpEvent,new MouseButtonEventHandler(SampleReleased),true);
+        ColorToggle.IsChecked=prefs.ColorScale;
+        historyReady=true;
+        rows.CollectionChanged+=(_,_)=>UpdateColors();
+        UpdateColors();
+    }
+
+    void ColorChanged(object sender,RoutedEventArgs e)
+    {
+        if(!historyReady)return;
+        prefs=prefs with{ColorScale=ColorToggle.IsChecked==true};
+        UpdateColors();
+        if(ready)Save();
+    }
+
+    void UpdateColors()
+    {
+        if(!prefs.ColorScale){Results.Tag=null;return;}
+        var ranges=new Dictionary<string,(double Low,double High)>();
+        foreach(Entry row in Results.Items)
+        foreach(var field in ColoredFields)
+        {
+            if(HistoryTools.Value(row,field) is not double value || !double.IsFinite(value))continue;
+            ranges[field]=ranges.TryGetValue(field,out var range)
+                ? (Math.Min(value,range.Low),Math.Max(value,range.High)) : (value,value);
+        }
+        Results.Tag=ranges;
+    }
+
+    bool PassesRanges(Entry row)=>limits.All(pair=>pair.Value.Includes(HistoryTools.Value(row,pair.Key)));
+
+    void RefreshHistoryView()
+    {
+        Results.Items.Refresh();
+        foreach(var (key,button) in filters)
+        {
+            bool active=limits.ContainsKey(key);
+            button.Background=active?new SolidColorBrush(Color.FromRgb(19,96,170)):Brushes.Transparent;
+            button.Foreground=active?Brushes.White:Results.Foreground;
+        }
+        ClearFilters.Visibility=limits.Count>0 || SearchBox.Text.Length>0 ? Visibility.Visible:Visibility.Collapsed;
+        UpdateColors();
+        ScheduleFit();
+        RefreshButtons();
+        Summarize();
+        ResetCurve();
+    }
+
+    void ClearAllFilters(object sender,RoutedEventArgs e)
+    {
+        limits.Clear();
+        if(SearchBox.Text.Length==0)RefreshHistoryView();
+        else SearchBox.Clear();
+    }
+
+    void FilterLoaded(object sender,RoutedEventArgs e)
+    {
+        var button=(Button)sender;
+        if(button.TemplatedParent is not DataGridColumnHeader {Column:{} column} ||
+            !Results.Columns.Contains(column) || !NumericFields.Contains(column.SortMemberPath))return;
+        string key=column.SortMemberPath;
+        filters[key]=button;
+        button.Tag=key;
+        button.Visibility=Visibility.Visible;
+        button.ToolTip=T("FilterValues")+" · "+column.Header;
+        if(limits.ContainsKey(key)){button.Background=new SolidColorBrush(Color.FromRgb(19,96,170));button.Foreground=Brushes.White;}
+    }
+
+    void OpenRange(object sender,RoutedEventArgs e)
+    {
+        e.Handled=true;
+        var button=(Button)sender;
+        if(button.Tag is not string key)return;
+        var values=rows.Select(r=>HistoryTools.Value(r,key)).OfType<double>().Where(double.IsFinite).ToArray();
+        var old=limits.GetValueOrDefault(key,new Bounds(null,null));
+        double min=Math.Min(values.DefaultIfEmpty(0).Min(),old.Low??double.PositiveInfinity);
+        double max=Math.Max(values.DefaultIfEmpty(0).Max(),old.High??double.NegativeInfinity);
+        int precision=HistoryTools.Precision(key);
+        var panel=new StackPanel {Width=290};
+        var popup=new Popup {PlacementTarget=button,Placement=PlacementMode.Bottom,StaysOpen=false,
+            Child=new Border {Child=panel,Background=SystemColors.WindowBrush,BorderBrush=SystemColors.ActiveBorderBrush,
+                BorderThickness=new Thickness(1),Padding=new Thickness(14)}};
+        TextElement.SetForeground(panel,SystemColors.WindowTextBrush);
+        panel.Children.Add(new TextBlock {Text=button.ToolTip.ToString(),FontWeight=FontWeights.SemiBold});
+        var labels=new DockPanel{Margin=new Thickness(0,10,0,4)};
+        var lowLabel=new TextBlock();
+        var highLabel=new TextBlock{TextAlignment=TextAlignment.Right};
+        labels.Children.Add(lowLabel);
+        labels.Children.Add(highLabel);
+        panel.Children.Add(labels);
+        const double travel=264;
+        var track=new Canvas{Height=36,Background=Brushes.Transparent};
+        var rail=new Border{Height=5,Width=travel,Background=Brushes.LightGray};
+        var fill=new Border{Height=5,Background=Brushes.SteelBlue};
+        Canvas.SetLeft(rail,13);
+        Canvas.SetTop(rail,15);
+        Canvas.SetTop(fill,15);
+        track.Children.Add(rail);
+        track.Children.Add(fill);
+        panel.Children.Add(track);
+        double low=old.Low??min,high=old.High??max;
+        double Position(double v)=>max==min?0:travel*(v-min)/(max-min);
+        Thumb Handle()
+        {
+            var thumb=new Thumb{Width=13,Height=25,Cursor=Cursors.SizeWE,Background=Brushes.SteelBlue};
+            Canvas.SetTop(thumb,5);
+            track.Children.Add(thumb);
+            return thumb;
+        }
+        var left=Handle();
+        var right=Handle();
+        void Draw()
+        {
+            Canvas.SetLeft(left,Position(low));
+            Canvas.SetLeft(right,13+Position(high));
+            Canvas.SetLeft(fill,13+Position(low));
+            fill.Width=Position(high)-Position(low);
+            lowLabel.Text=T("Minimum")+" "+low.ToString("F"+precision);
+            highLabel.Text=T("Maximum")+" "+high.ToString("F"+precision);
+        }
+        void Move(bool lower,double x)
+        {
+            if(max<=min)return;
+            double value=Math.Round(min+Math.Clamp(x/travel,0,1)*(max-min),precision);
+            if(lower)low=Math.Min(value,high);
+            else high=Math.Max(value,low);
+            Draw();
+            if(low==min && high==max)limits.Remove(key);
+            else limits[key]=new Bounds(low==min?null:low,high==max?null:high);
+            RefreshHistoryView();
+        }
+        left.DragDelta+=(_,_)=>Move(true,Mouse.GetPosition(track).X-6.5);
+        right.DragDelta+=(_,_)=>Move(false,Mouse.GetPosition(track).X-19.5);
+        Draw();
+        var reset=new Button{Content=T("ResetFilter"),Margin=new Thickness(0,6,0,0)};
+        reset.Click+=(_,_)=>{limits.Remove(key);popup.IsOpen=false;RefreshHistoryView();};
+        panel.Children.Add(reset);
+        popup.IsOpen=true;
+    }
+
+    TextBlock? pressedLink;
+    Point pressedAt;
+    void SamplePressed(object sender,MouseButtonEventArgs e)
+    {
+        pressedLink=Keyboard.Modifiers==ModifierKeys.None && e.ClickCount==1 ? (TextBlock)sender : null;
+        pressedAt=e.GetPosition(Results);
+    }
+
+    void SampleReleased(object sender,MouseButtonEventArgs e)
+    {
+        var link=pressedLink;
+        pressedLink=null;
+        if(e.ChangedButton!=MouseButton.Left || Keyboard.Modifiers!=ModifierKeys.None ||
+            link is not TextBlock {DataContext:Entry row} text)return;
+        Point point=e.GetPosition(Results);
+        if((point-pressedAt).Length>SystemParameters.MinimumHorizontalDragDistance ||
+            !ReferenceEquals(Results.InputHitTest(point),text))return;
+        Dispatcher.InvokeAsync(()=>OpenSample(row,text.Tag as string=="folder"));
+    }
+
+    void OpenSample(Entry row,bool folder)
+    {
+        if(folder){RevealSample(row);return;}
+        if(!File.Exists(row.FileName) || !Path.GetExtension(row.FileName).Equals(".mkv",StringComparison.OrdinalIgnoreCase))
+        {Status.Text=T("NoPath");return;}
+        try{using var player=Process.Start(new ProcessStartInfo(row.FileName){UseShellExecute=true});}
+        catch(Exception error){Log(error.Message);Status.Text=T("Failed");}
+    }
+}

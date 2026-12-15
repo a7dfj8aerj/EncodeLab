@@ -170,6 +170,24 @@ Entry Make(Profile profile,int time,long bytes,double? score)=>new("r",DateTime.
 var samples=new[]{Make(p1,0,12,94),Make(p1,8,12,99),Make(p2,0,14,96),Make(p2,8,14,97)};
 Check(History.Recommend(samples,2,"VMAF",95)?.Profile==p2,"reject weak clip even if mean clears threshold");
 Check(History.Recommend([Make(p1,0,1,null)],1,"VMAF",95)==null,"missing metrics excluded");
+var smallFirst=new[]{Make(p1,0,1,95),Make(p1,8,5,98),Make(p2,0,2,95),Make(p2,8,2,97)};
+Check(History.Recommend(smallFirst,2,"VMAF",95)?.Profile==p2,"lowest combined size across clips");
+Check(History.Recommend(smallFirst.Where(x=>x.Clip.Start==0),1,"VMAF",95)?.Profile==p1,"lowest size for one interval");
+Check(History.Recommend(smallFirst.Take(3),2,"VMAF",95)?.Profile==p1,"filtered incomplete setting excluded");
+var ties=smallFirst.Select(x=>x with{Bytes=2}).ToArray();
+Check(History.Recommend(ties.Reverse(),2,"VMAF",95)==History.Recommend(ties,2,"VMAF",95),"stable tie winner");
+var additions=HistoryTools.NewCandidates(tool,grid,[]);
+Check(additions.Length==3 && additions.All(c=>c.Min==24 && c.Max==30),"one candidate per preset with shared search range");
+Check(HistoryTools.NewCandidates(tool,grid,additions).Length==0,"skip duplicate candidates");
+try{HistoryTools.NewCandidates(tool,grid,Enumerable.Repeat(new Candidate(tool,p1,20,22),8));throw new Exception("candidate overflow");}
+catch(ArgumentException){Check(true,"reject entire oversized addition");}
+var rangeFloor=new Bounds(95,null);
+var sizeCeiling=new Bounds(null,3);
+Check(rangeFloor.Includes(95)&&sizeCeiling.Includes(3)&&!rangeFloor.Includes(null)&&!sizeCeiling.Includes(3.001),"inclusive bounds and missing values");
+Check(HistoryTools.Rank("Seconds",2,2,3)==1 && HistoryTools.Rank("MiB",3,2,3)==0 &&
+    HistoryTools.Rank("Scores.Vmaf",95,90,100)==.5 && HistoryTools.Rank("Scores.Ssim",1,1,1)==null,"color direction and neutral ties");
+var csv=HistoryTools.Csv([samples[0] with{Source="İş, \"test\"\r\n01"}],Enumerable.Repeat("col",17));
+Check(csv.Contains("\"İş, \"\"test\"\"\r\n01\""),"CSV Unicode quotes commas and embedded newline");
 Check(Insights.Smallest([Make(p1,0,0,95)],"VMAF",90)==null,"zero size guard");
 Check(Sampling.Fallback(6).Starts.Single()==0 && Sampling.Fallback(6).Length==6,"short sources");
 
@@ -292,7 +310,7 @@ Check(Insights.Knee(testrows.Select((x,i)=>x with {Scores=new(70+i,.8,34)}),"VMA
 Check(Insights.Smallest(testrows,"VMAF",95)==testrows[3]&&Insights.Smallest(testrows,"VMAF",99)==null,"smallest qualifying point");
 var tr=testrows[0] with{Source=@"C:\kayıtlar\Öğrenci.mkv",Build=@"C:\Tools\ffmpeg.exe",Scores=new(94.1,.94,40,81.5,89.5)};
 Check(!Insights.SameFootage(tr,testrows[0]) && !Insights.SameFootage(tr,tr with{Clip=new(1,1)}) && Insights.SameFootage(tr,tr with{Bytes=999}),"same footage check");
-var serialized=Insights.Text([tr,testrows[2]],Enumerable.Repeat("col",16));
+var serialized=Insights.Text([tr,testrows[2]],Enumerable.Repeat("col",17));
 Check(serialized.Split("\r\n")[1].StartsWith(tr.Source) && serialized.Contains("81.50\t89.50")&&serialized.Contains(tr.Build),"preserved TSV order, Unicode, tails, and paths");
 Check(tr.Metric("VMAF P5")==89.5 && tr.Metric("VMAF P1")==81.5,"tail metrics for recommendations");
 var targetFile=Path.GetTempFileName();
