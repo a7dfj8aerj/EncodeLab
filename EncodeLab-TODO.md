@@ -96,7 +96,8 @@ Checked items indicate implemented features. Platform checks remain open until v
 Checked items are implemented in this build. Windows desktop, external viewer and GPU validation remain open.
 
 - [ ] Verify UI, persistence, cancellation and comparison on Windows 10 and 11.
-- [ ] Verify hardware profiles on actual NVIDIA, Intel and AMD devices.
+- [x] User completed a six-test NVIDIA AV1 NVENC batch in EncodeLab 0.6.0. Presets p5, p6 and p7 ran at CQ 36 and 39 on a 15-second, 1440 × 1080, 25 fps sample. Quality analysis completed for all 375 frames of the final sample.
+- [ ] Verify H.264 and HEVC NVENC, Intel QSV and AMD AMF on compatible hardware.
 - [ ] Test Video Compare on Windows with the matching FFV1 reference.
 - [x] Show basic time-based progress during full and sample encodes. The batch percentage includes encoding and scoring when applicable.
 
