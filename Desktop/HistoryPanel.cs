@@ -98,7 +98,7 @@ public partial class MainWindow
             sizes[16]=Math.Max(sizes[16],Width(row.SampleName));
             for(int i=0;i<14;i++)sizes[i]=Math.Max(sizes[i],Width(values[i]));
         }
-        sizes[0]=Math.Clamp(sizes[0],Math.Max(115,columns[0].MinWidth),Math.Max(sizes[0],columns[0].MinWidth));
+        sizes[0]=Math.Max(115,sizes[0]);
         sizes[14]=Math.Max(96,sizes[14]);
         sizes[15]=Math.Max(125,sizes[15]);
         double room=Results.ActualWidth-SystemParameters.VerticalScrollBarWidth-5-sizes.Where((_,i)=>columns[i].Visibility==Visibility.Visible).Sum();

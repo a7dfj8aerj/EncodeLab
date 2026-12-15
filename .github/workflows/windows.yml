@@ -62,13 +62,14 @@ jobs:
             }
             if ($i -ge 60) { throw "No responsive EncodeLab window" }
             $null = $process.CloseMainWindow()
-            if (-not $process.WaitForExit(10000) -or $process.ExitCode -ne 0) { throw "Exit failed" }
+            if (-not $process.WaitForExit(10000) -or $process.ExitCode -ne 0) { if (Test-Path dist/Settings/error.log) { Get-Content dist/Settings/error.log }; throw "Exit failed" }
           } finally {
             if (-not $process.HasExited) { $process.Kill() }
           }
           $test = Start-Process .\dist\EncodeLab.exe -ArgumentList '--check-layout' -PassThru
           if (-not $test.WaitForExit(60000)) { $test.Kill(); throw "Layout test timed out" }
           if ($test.ExitCode -ne 0) {
+            if (Test-Path dist/Settings/error.log) { Get-Content dist/Settings/error.log }
             if (Test-Path dist/layout-error.log) { Get-Content dist/layout-error.log }
             throw "Layout test failed"
           }
