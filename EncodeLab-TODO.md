@@ -107,7 +107,8 @@ Checked items are implemented in this build. Windows desktop, external viewer an
 - [x] User completed a six-test NVIDIA AV1 NVENC batch in EncodeLab 0.6.0. Presets p5, p6 and p7 ran at CQ 36 and 39 on a 15-second, 1440 × 1080, 25 fps sample. Quality analysis completed for all 375 frames of the final sample.
 - [x] User ran **Check GPU presets** in 0.6.0. AV1, H.264 and HEVC NVENC and H.264 and HEVC AMF passed. AV1 AMF returned error 30. The QSV probes failed on this system.
 - [x] User completed all three HEVC (H.265) AMF sample encodes in EncodeLab 0.6.0 with the quality preset and QP 21, 24 and 27. The 15-second clip started at 122 seconds and contained 375 frames at 1440 × 1080, 25 fps.
-- [ ] Verify real video encodes with H.264 and HEVC NVENC, Intel QSV, H.264 AMF and AV1 AMF on compatible hardware.
+- [x] User completed all nine Intel AV1 Quick Sync (`av1_qsv`) tests in EncodeLab 0.6.0 using medium, slow and slower at ICQ 21, 24 and 27. The final sample completed quality analysis for all 375 frames. New samples used a network share.
+- [ ] Verify real video encodes with H.264 and HEVC NVENC, H.264 and HEVC QSV, H.264 AMF and AV1 AMF on compatible hardware.
 - [ ] Test Video Compare on Windows with the matching FFV1 reference.
 - [x] Show basic time-based progress during full and sample encodes. The batch percentage includes encoding and scoring when applicable.
 
