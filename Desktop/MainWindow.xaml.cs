@@ -66,7 +66,7 @@ public partial class MainWindow : Window
         Jobs.ItemsSource=new[]{1,2,3,4}; Jobs.SelectedIndex=0;
         Metric.ItemsSource=MetricNames;
         Metric.SelectedIndex=0;
-        Results.ItemsSource=rows;
+        Results.ItemsSource=new System.Windows.Data.ListCollectionView(rows) { Filter=Filter };
         try { foreach(var row in History.Read(Store).Reverse())rows.Add(row); }
         catch(Exception ex){Log(ex.Message);}
         RestoreWorkspace();
@@ -76,7 +76,6 @@ public partial class MainWindow : Window
         LoadHistoryPanel();
         initializing=false;
         RefreshPlan();
-        Results.Items.Filter=Filter;
         InitializeHistoryTools();
         SyncPlot();
         RefreshButtons();

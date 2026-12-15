@@ -80,7 +80,7 @@ public partial class MainWindow
 
     void RefreshHistoryView()
     {
-        Results.Items.Refresh();
+        ((System.ComponentModel.ICollectionView)Results.ItemsSource).Refresh();
         foreach(var (key,button) in filters)
         {
             bool active=limits.ContainsKey(key);

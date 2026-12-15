@@ -173,7 +173,8 @@ public partial class MainWindow
             limits["Scores.Vmaf"]=new Bounds(96,null);
             limits["MiB"]=new Bounds(null,3);
             RefreshHistoryView();
-            if(Results.Items.Count!=1)throw new Exception("Combined VMAF and size filters");
+            if(Results.Items.Count!=1 || ((Entry)Results.Items[0]).Profile.Crf!=26)
+                throw new Exception($"Combined VMAF and size filters returned {Results.Items.Count} of {rows.Count} rows. Predicate matches {rows.Count(Filter)}.");
             ColorToggle.IsChecked=true;
             ClearAllFilters(this,new RoutedEventArgs());
             if(Results.Items.Count!=4 || Results.Tag==null)throw new Exception("Color scale and filter reset");
