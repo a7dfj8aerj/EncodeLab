@@ -13,6 +13,9 @@ Checked items are implemented. Open items track planned work and verification.
 - [ ] Improve **Quality graph** readability. Add mouse-wheel zoom around the pointer, horizontal panning, a timeline slider and Reset view. Keep axis labels and hover scores legible in both themes.
 - [ ] Give each sample a show/hide checkbox in the legend and display VMAF Mean, P1 and P5 beside its encoder, preset and quality. Show a dash for missing values. Keep the selected curves and zoom when toggling visibility.
 - [ ] Save per-frame metric values and timing information during sample analysis. Reuse the data across plots and restarts. For older samples, offer a one-time analysis for missing data and save the result. Invalidate stale data when inputs or scoring settings change. Verify that zoom, pan, reset and toggling curves start no FFmpeg processes.
+
+## Later
+
 - [ ] Clarify the intended **Match quality** workflow with a concrete example of the input, target and expected result before redesigning it.
 
 ## 0.6.0 preview
