@@ -6,6 +6,11 @@ Checked items are implemented. Open items track planned work and verification.
 
 - [x] Keep the README focused on setup and the first comparison. Record version changes here and keep detailed instructions in the [user guide](GUIDE.md).
 
+## Windows testing
+
+- [x] User tested EncodeLab on a laptop running Windows 11 26H2.
+- [x] User tested EncodeLab on a desktop running Windows 10 22H2.
+
 ## Next improvements
 
 - [ ] Fix **Auto-adjust columns** in Sample History. Measure visible content and distribute spare width to truncated names, clip labels and results before shrinking anything. Keep the FFmpeg path compact. Verify resizing, maximizing, filtering and hiding columns with long filenames.
