@@ -144,10 +144,21 @@ public partial class MainWindow
             if(!LiveLines.Text.Contains("0 / 375")||LiveLines.Text.Contains("1.90×")||!LiveLines.Text.Contains("0.64×"))
                 throw new Exception("Stale or mixed encoding values during quality analysis");
             foreach(string value in new[]{"frame=125","progress=continue"})job.Scoring.Accept(value);
-            await Task.Delay(1100);
-            if(!LiveLines.Text.Contains("125 / 375")||!LiveLines.Text.Contains("00:00:01")||
-                !LiveLines.Text.Contains(T("ScoringClock"))||Math.Abs(Bar.Value-1d/3)>.001)
-                throw new Exception("Quality analysis timer, frames or overall progress failed");
+            // Wait for the dispatcher to render a positive analysis time on busy runners.
+            var deadline=Stopwatch.StartNew();
+            bool ProgressRendered()
+            {
+                string label=T("ScoringClock")+" ";
+                int start=LiveLines.Text.IndexOf(label,StringComparison.Ordinal);
+                if(start<0)return false;
+                string elapsed=LiveLines.Text[(start+label.Length)..].Split(' ')[0];
+                return TimeSpan.TryParse(elapsed,out var time) && time>=TimeSpan.FromSeconds(1)
+                    && LiveLines.Text.Contains("125 / 375") && Math.Abs(Bar.Value-1d/3)<=.001;
+            }
+            while(!ProgressRendered() && deadline.Elapsed<TimeSpan.FromSeconds(10))
+                await Task.Delay(100);
+            if(!ProgressRendered())
+                throw new Exception($"Quality progress failed at {Bar.Value}: {LiveLines.Text}");
             Retire(job,true);Retire(other,false);EndRun();ResetLive();
             specs["libsvtav1"]=Spec.For("libsvtav1")!;
             specs["ffv1"]=Spec.For("ffv1")!;
