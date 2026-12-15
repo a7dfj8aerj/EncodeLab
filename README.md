@@ -6,7 +6,12 @@ EncodeLab is a portable Windows app for comparing FFmpeg video settings. Test sh
 
 ## Get started
 
-1. On Windows 10 or 11, extract the **win-x64** ZIP to a writable folder and run **EncodeLab.exe**. The package includes the .NET runtime.
+Choose a Windows 10 or 11 package from the release assets.
+
+- **Full** (`win-x64.zip`) includes the .NET runtime. Choose this if you’re unsure.
+- **Lite** (`win-x64-lite.zip`) has the same features and requires [.NET 10 Desktop Runtime x64](https://dotnet.microsoft.com/en-us/download/dotnet/10.0).
+
+1. Extract the ZIP to a writable folder and run **EncodeLab.exe**.
 2. Choose **Select FFmpeg** and locate `ffmpeg.exe`. Keep `ffprobe.exe` in the same folder. For VMAF, use an FFmpeg build with `libvmaf`.
 3. Drop a video into the window and review the suggested sample times.
 

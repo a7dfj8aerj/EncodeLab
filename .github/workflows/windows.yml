@@ -9,6 +9,16 @@ permissions:
 jobs:
   win64:
     runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - variant: Full
+            bundled: 'true'
+            suffix: ''
+          - variant: Lite
+            bundled: 'false'
+            suffix: '-lite'
     outputs:
       version: ${{ steps.version.outputs.version }}
     steps:
@@ -27,8 +37,8 @@ jobs:
       - uses: actions/setup-dotnet@v5
         with:
           dotnet-version: '10.0.x'
-      - name: Build portable application
-        run: dotnet publish Desktop -c Release -r win-x64 --self-contained true -o dist
+      - name: Build ${{ matrix.variant }} application
+        run: dotnet publish Desktop -c Release -r win-x64 --self-contained ${{ matrix.bundled }} -o dist
       - name: Check the main window and package
         shell: pwsh
         run: |
@@ -37,6 +47,8 @@ jobs:
           Copy-Item GUIDE.md dist
           Copy-Item Verification.md dist
           Copy-Item EncodeLab-TODO.md dist
+          $size = (Get-Item dist/EncodeLab.exe).Length
+          if ('${{ matrix.variant }}' -eq 'Lite' -and $size -gt 50MB) { throw "Unexpected runtime in Lite build" }
           $process = Start-Process .\dist\EncodeLab.exe -PassThru
           try {
             for ($i=0; $i -lt 60; $i++) {
@@ -58,11 +70,11 @@ jobs:
             throw "Layout test failed"
           }
           $version = '${{ steps.version.outputs.version }}'
-          Compress-Archive -Path dist\* -DestinationPath "EncodeLab-$version-win-x64.zip"
+          Compress-Archive -Path dist\* -DestinationPath "EncodeLab-$version-win-x64${{ matrix.suffix }}.zip"
       - uses: actions/upload-artifact@v6
         with:
-          name: EncodeLab-Windows
-          path: EncodeLab-${{ steps.version.outputs.version }}-win-x64.zip
+          name: EncodeLab-Windows-${{ matrix.variant }}
+          path: EncodeLab-${{ steps.version.outputs.version }}-win-x64${{ matrix.suffix }}.zip
           if-no-files-found: error
 
   release:
@@ -75,10 +87,16 @@ jobs:
       group: release-${{ needs.win64.outputs.version }}
       cancel-in-progress: false
     steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+          persist-credentials: false
       - uses: actions/download-artifact@v7
         with:
-          name: EncodeLab-Windows
-      - name: Publish tested Windows ZIP once per version
+          pattern: EncodeLab-Windows-*
+          merge-multiple: true
+          path: packages
+      - name: Publish tested Full and Lite packages
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
@@ -87,23 +105,33 @@ jobs:
         run: |
           set -euo pipefail
           tag="v$VERSION"
-          asset="EncodeLab-$VERSION-win-x64.zip"
-          test -s "$asset"
-          unzip -tq "$asset"
-          if gh release view "$tag" --json url; then
-            echo "Release $tag already exists. Skipping publication."
-            exit 0
-          fi
-          refs=$(gh api "repos/$GH_REPO/git/matching-refs/tags/$tag" --jq '.[].ref')
-          if grep -Fxq "refs/tags/$tag" <<< "$refs"; then
-            tagged=$(gh api "repos/$GH_REPO/commits/$tag" --jq .sha)
-            if [[ "$tagged" != "$GITHUB_SHA" ]]; then
-              echo "::error::Existing tag $tag points to a different commit."
-              exit 1
+          full="EncodeLab-$VERSION-win-x64.zip"
+          lite="EncodeLab-$VERSION-win-x64-lite.zip"
+          for asset in "$full" "$lite"; do
+            test -s "packages/$asset"
+            unzip -tq "packages/$asset"
+          done
+
+          if existing=$(gh release view "$tag" --json assets --jq '.assets[].name'); then
+            for asset in "$full" "$lite"; do
+              if grep -Fxq "$asset" <<< "$existing"; then continue; fi
+              # Only backfill when the packaged application matches the released source.
+              git diff --exit-code --quiet "refs/tags/$tag" HEAD -- . ':(exclude).github' ':(exclude)README.md' || {
+                echo "::error::Source differs from $tag. Bump the project version before adding packages."
+                exit 1
+              }
+              gh release upload "$tag" "packages/$asset"
+            done
+          else
+            if git show-ref --verify --quiet "refs/tags/$tag"; then
+              test "$(git rev-list -1 "refs/tags/$tag")" = "$GITHUB_SHA"
             fi
+            flags=()
+            if [[ "$VERSION" == 0.* || "$VERSION" == *-* ]]; then flags+=(--prerelease); fi
+            gh release create "$tag" "packages/$full" "packages/$lite" --target "$GITHUB_SHA" \
+              --title "EncodeLab $tag" --generate-notes "${flags[@]}" \
+              --notes "The win-x64 ZIP includes .NET. The smaller win-x64-lite ZIP requires .NET 10 Desktop Runtime x64."
           fi
-          flags=()
-          if [[ "$VERSION" == 0.* || "$VERSION" == *-* ]]; then flags+=(--prerelease); fi
-          gh release create "$tag" "$asset" --target "$GITHUB_SHA" \
-            --title "EncodeLab $tag" --generate-notes "${flags[@]}"
-          gh release view "$tag" --json url,assets --jq '.url, .assets[].name'
+          published=$(gh release view "$tag" --json assets --jq '.assets[] | select(.state == "uploaded") | .name')
+          grep -Fx "$full" <<< "$published"
+          grep -Fx "$lite" <<< "$published"
