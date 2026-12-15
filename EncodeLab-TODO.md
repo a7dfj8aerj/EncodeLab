@@ -107,6 +107,11 @@ Checked items are implemented in this build. Windows desktop, external viewer an
 
 ## Sample test
 
+- [ ] Add **Import list** to Sample History. Open an earlier EncodeLab installation’s `Settings/history.jsonl` or a saved TXT or CSV export. Make past results available for browsing, filtering and comparison without re-encoding.
+  - [ ] Preserve available source and sample paths, clip times, encoder, preset, quality settings, scores, size, timing and run information. Show a dash for missing fields such as VMAF P1 and P5 in older versions.
+  - [ ] Merge into current history, skip duplicates and report imported, skipped and invalid rows. Keep previous history intact and verify that importing the same list twice adds no duplicates.
+  - [ ] Keep measurements visible when media files are missing. Allow relinking moved sample folders for playback and file browsing.
+
 - [x] Add a **Color scale** toggle to Sample History and remember the preference. Apply an Excel-style continuous red–yellow–green background gradient independently to each numeric results column using the visible rows. Red marks the worst value, yellow the midpoint and green the best.
   - [x] Higher is better for VMAF Mean, P1, P5, SSIM and PSNR. Lower is better for Size (MiB) and Time (s). Recalculate after filtering. Leave missing values and columns with identical values neutral. Keep numbers and selected rows readable in light and dark themes.
 
