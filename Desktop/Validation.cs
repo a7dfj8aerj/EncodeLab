@@ -111,14 +111,26 @@ public partial class MainWindow
         try
         {
             if(Icon==null)throw new Exception("Window icon missing");
+            // Hosted Windows desktops can clamp the native window to the display size.
+            // Exercise the real WPF content at explicit client sizes, including the scroll viewer.
+            var client=(FrameworkElement)Content;
+            async Task ResizeClient(double width,double height=1000)
+            {
+                client.Width=width;
+                client.Height=height;
+                client.UpdateLayout();
+                await System.Windows.Threading.Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+                client.UpdateLayout();
+                if(Math.Abs(client.ActualWidth-width)>2 || Math.Abs(client.ActualHeight-height)>2)
+                    throw new Exception($"Expected client {width}x{height}, got {client.ActualWidth}x{client.ActualHeight}");
+            }
             foreach(int theme in new[]{1,2,0}){
                 ThemePicker.SelectedIndex=theme;
-                Height=810;Width=1100;
-                await System.Windows.Threading.Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+                await ResizeClient(1100,760);
                 double small=Results.ActualHeight;
-                Height=1050;Width=1440;
-                await System.Windows.Threading.Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
-                if(small<60||Results.ActualHeight<=small+80)throw new Exception($"History height {small} -> {Results.ActualHeight}");
+                double smallViewport=BodyScroll.ViewportHeight;
+                await ResizeClient(1440);
+                if(small<60||Results.ActualHeight<=small+80)throw new Exception($"History height {small} -> {Results.ActualHeight}, viewport {smallViewport} -> {BodyScroll.ViewportHeight}");
             }
             var demo=new Source("demo.mkv",15,"h264",1440,1080,"yuv420p","25/1","bt709",1,0);
             BeginRun(2,true);
@@ -208,8 +220,7 @@ public partial class MainWindow
             RefreshPlan();
             async Task<int> Lines(double width)
             {
-                Width=width;
-                await System.Windows.Threading.Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+                await ResizeClient(width);
                 if(EncoderInfo.HorizontalScrollBarVisibility!=ScrollBarVisibility.Disabled ||
                    EncoderInfo.TextWrapping!=TextWrapping.Wrap || EncoderInfo.ExtentWidth>EncoderInfo.ViewportWidth+2)
                     throw new Exception("Encoder inventory overflows horizontally");
@@ -232,8 +243,7 @@ public partial class MainWindow
             AddBenchmarkRun(1,false,new(10,360,12,10485760));
             AddBenchmarkRun(2,true,new(2,360,12,10485760));
             FinishBenchmarkReport("Finished");
-            Width=980;
-            await System.Windows.Threading.Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+            await ResizeClient(980);
             if(EncoderInfo.IsVisible||ValidationReport.IsVisible||!BenchmarkTable.IsVisible||
                 BenchmarkTable.Items.Count!=2||BenchMedians.Items.Count!=2||BenchDelta.Text.Length==0||
                 BenchmarkTable.ActualHeight<96||BenchmarkTable.ActualWidth<760)
@@ -251,8 +261,7 @@ public partial class MainWindow
             if(((RunDisplay)BenchmarkTable.Items[0]).Entry.Number!=2||
                 !BenchmarkText().Contains("2\t"+T("Detailed")+"\t"))
                 throw new Exception("Benchmark sort or report text");
-            Width=1520;
-            await System.Windows.Threading.Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+            await ResizeClient(1520);
             if(!EncoderInfo.IsVisible||BenchmarkTable.ActualWidth<740||!BenchmarkTable.IsVisible)
                 throw new Exception("Wide benchmark layout");
             ReportToggle.IsChecked=false;
