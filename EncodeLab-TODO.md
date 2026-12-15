@@ -19,7 +19,7 @@ Checked items are implemented. Open items track planned work and verification.
   - [ ] Run a short local test for each hardware encoder when selecting a new FFmpeg build. Reuse **Check GPU presets** results and refresh the dropdown after a scan.
   - [ ] Cache results per FFmpeg build, GPU and driver. Refresh when any of these change and provide a manual rescan.
   - [ ] Show a compatibility table in **Encoder details** with supported, partially supported, unsupported, untested and temporary failure states. Show per-preset details and error reasons. A single failed preset or temporary error should never permanently hide an encoder.
-  - [ ] Check mixed-GPU setups. When AV1 AMF reports error 30, keep working H.264 and HEVC AMF encoders and AV1 NVENC available.
+  - [ ] Handle mixed-GPU setups. When AV1 AMF reports error 30, keep working H.264 and HEVC AMF encoders and AV1 NVENC available.
 
 - [ ] Fix **Auto-adjust columns** in Sample History. Measure visible content and distribute spare width to truncated names, clip labels and results before shrinking anything. Keep the FFmpeg path compact. Verify resizing, maximizing, filtering and hiding columns with long filenames.
 - [ ] Add a **Clip** header filter with Excel-style checkboxes for distinct start times and durations. Allow one or several clips, Select all and Reset. Distinguish sources with matching timestamps. Combine with text and numeric filters.
@@ -92,7 +92,7 @@ Checked items indicate implemented features. Platform checks remain open until v
 - [x] Exercise software preset lists and endpoint quality settings with two FFmpeg builds and omit confirmed SVT preset aliases.
 - [x] Limit the HDR path to static 10-bit BT.2020 PQ or HLG via libx265, with metadata checks before committing output.
 - [x] Windows icon visibility confirmed by the user. The EncodeLab icon is visible in the title bar in the supplied screenshot.
-- [ ] Validate matched-quality SVT-AV1 versus AV1 NVENC measurements on real hardware. Software comparisons are tested.
+- [ ] Revisit matched-quality comparisons as part of the deferred Match quality redesign. Software comparisons are tested.
 
 ## 0.3.0 preview
 
@@ -109,7 +109,7 @@ Checked items are implemented in this build. Windows desktop, external viewer an
 - [x] User ran **Check GPU presets** in 0.6.0. AV1, H.264 and HEVC NVENC and H.264 and HEVC AMF passed. AV1 AMF returned error 30. The QSV probes failed on this system.
 - [x] User completed all three HEVC (H.265) AMF sample encodes in EncodeLab 0.6.0 with the quality preset and QP 21, 24 and 27. The 15-second clip started at 122 seconds and contained 375 frames at 1440 × 1080, 25 fps.
 - [x] User completed all nine Intel AV1 Quick Sync (`av1_qsv`) tests in EncodeLab 0.6.0 using medium, slow and slower at ICQ 21, 24 and 27. The final sample completed quality analysis for all 375 frames. New samples used a network share.
-- [ ] Verify real video encodes with H.264 and HEVC NVENC, H.264 and HEVC QSV, H.264 AMF and AV1 AMF on compatible hardware.
+- [x] User completed hardware encoder testing for NVIDIA NVENC, Intel QSV and AMD AMF. No further manual codec or profile checks are planned.
 - [x] User confirmed Video Compare works with SDR video after selecting the executable on Windows.
 - [ ] Test Video Compare with HDR video on Windows using the matching FFV1 reference.
 - [x] Show basic time-based progress during full and sample encodes. The batch percentage includes encoding and scoring when applicable.
@@ -198,7 +198,6 @@ Checked items are implemented in this build. Windows desktop, external viewer an
 
 - [x] Replace the three-encoder restriction with dynamic video encoder discovery via `ffmpeg -hide_banner -encoders`. Save multiple FFmpeg builds and refresh capabilities when switching builds.
 - [x] Expand encoder help parsing to additional codec-specific options and allow advanced custom parameters.
-- [ ] Verify all profile ranges against installed hardware drivers and encoder versions.
 - [x] Hide controls that do not apply to lossless or profile-based encoders.
 - [x] Expand software profiles to include libaom-av1, librav1e, VP9, FFV1 and ProRes alongside SVT-AV1, x265 and x264.
 - [x] Add NVIDIA NVENC, Intel Quick Sync and AMD AMF profiles for AV1, HEVC and H.264 where available. Run a short test encode to verify hardware and driver readiness. Explain failures in the UI.
