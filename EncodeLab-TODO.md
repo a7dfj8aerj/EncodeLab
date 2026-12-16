@@ -13,6 +13,8 @@ Checked items are implemented. Open items track planned work and verification.
 
 ## Next improvements
 
+- [ ] Check **Supported only** by default in the Video encoder selector. Allow users to uncheck it to show all detected encoders.
+
 - [ ] Verify the 0.7.0 controls on Windows, including disconnected shares, per-PC recovery, mixed GPU filtering, multi-track audio and frame-cache reuse after restart.
 
 ## 0.7.0 preview
