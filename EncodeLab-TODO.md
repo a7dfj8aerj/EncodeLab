@@ -13,6 +13,8 @@ Checked items are implemented. Open items track planned work and verification.
 
 ## Next improvements
 
+- [ ] **Download tools from GitHub** (optional). Let users select FFmpeg with ffprobe, MediaInfo or Video Compare. Show the trusted release repository, version, Windows x64 asset and size before downloading. Verify published checksums or signatures when available, show progress and allow cancellation. Extract to the chosen tools folder and detect the executables. Keep manual selection available and ask before replacing existing tools.
+
 - [ ] **Automatically find tools in the same folder.** Check beside EncodeLab.exe and in the selected FFmpeg folder for ffmpeg.exe, ffprobe.exe, MediaInfo.exe (GUI or CLI) and video-compare.exe. Keep valid manual selections, prompt only for missing tools when needed, and confirm trust before running newly discovered network executables.
 
 - [ ] Check **Supported only** by default in the Video encoder selector. Allow users to uncheck it to show all detected encoders.
