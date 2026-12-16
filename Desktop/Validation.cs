@@ -52,7 +52,7 @@ public partial class MainWindow
             try {active=Profiles(false).Single();}catch(ArgumentException){ /* An independent selection is still possible. */ }
         int.TryParse(Plan.Values(Offset.Text).FirstOrDefault(),out int start);
         var previous=previousBuild==tools.FFmpeg?previousBenchmark:null;
-        var dialog=new BenchmarkWindow(this,specs,source,active,Math.Max(0,start),T,previous);
+        var dialog=new BenchmarkWindow(this,specs,source,active,Math.Max(0,start),T,previous,SupportedEncoder);
         if(dialog.ShowDialog()!=true||dialog.Plan is not {} plan)return;
         previousBenchmark=plan;previousBuild=tools.FFmpeg;
         await Work("Working",async token=>{

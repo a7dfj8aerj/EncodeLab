@@ -13,12 +13,27 @@ Checked items are implemented. Open items track planned work and verification.
 
 ## Next improvements
 
+- [ ] Add an **Enable warm-up** checkbox to Benchmark, checked by default. When unchecked, skip the preliminary run and include the first run in results. Update run count, total video duration, progress and report for both modes. Keep the requested number of timed repeats unchanged.
+
+- [ ] Show downloaded size, total size and transfer speed while downloading tools, for example 84 / 252 MiB · 12.4 MiB/s. Refresh at most a few times per second using the existing download byte counter.
+
+- [ ] Add a Help menu with First comparison, User guide, GitHub repository, Releases and Report an issue. Link to the guide for the installed release, with the bundled GUIDE.md available offline.
+- [ ] Show a small ⓘ button for the active tab only when space permits. Hide it before it crowds controls, wraps tab labels or adds a row. Keep F1 and Help → Current tab available at every width. Open a collapsible explanation with a practical example and a guide link without disturbing selections or running jobs.
+- [ ] Add short, keyboard-accessible explanations for quality controls, presets, VMAF Mean/P1/P5/Lowest, sample recommendations, audio modes and graph caching. Store in-app help in the external language files.
+
+- [ ] Add **Plot selected in Quality graph** to the Sample history right-click menu. Right-clicking any selected row must preserve the full multi-selection. Open the Quality graph tab and immediately plot all selected samples using the existing plot settings and cache.
+
+- [ ] Sort visible samples in the Quality graph tooltip by VMAF at the hovered frame, highest first. Update as the pointer moves, put missing scores last and preserve sidebar order.
+
 - [x] User confirmed Sample history CSV export works in v0.7.0.
 
 - [x] User confirmed Sample history import works in v0.7.0.
 - [ ] Confirm that importing the same list twice adds no duplicate rows.
 
-- [ ] Check text and layout moving between 100% and 200% monitors in both directions. Verify tool setup on Windows with local and network folders.
+- [x] User approved the v0.8.1 theme changes.
+- [x] User verified DPI scaling between 100% and 200%.
+- [x] User verified CSV compatibility with Excel.
+- [x] User verified external tool downloads and automatic configuration.
 
 ## 0.8.0 preview
 
@@ -77,7 +92,7 @@ Checked items are implemented. Open items track planned work and verification.
 - [x] Add numeric filters, color scales, sample and folder shortcuts, CSV, multi-preset candidates and deterministic recommendations with clip and run scope.
 - [x] Include the 0.5.4 and 0.5.5 column controls in the GitHub source.
 - [x] User verified that opening prior history works, clicking a sample name plays the video and clicking its path opens the folder.
-- [ ] Check slider dragging, selected row contrast, saved column layouts and CSV import in Excel on Windows.
+- [ ] Check slider dragging, selected row contrast, and saved column layouts on Windows.
 
 ## 0.5.5 preview
 
@@ -176,7 +191,7 @@ Checked items are implemented in this build. Windows desktop, external viewer an
   - [x] Use output time divided by the effective clip or video duration. If duration is unknown, show processed time and frames. Show total frames only when reliable metadata is available.
   - [x] Show current test number, total tests and separate overall batch progress. Label encoding and quality measurement as separate stages. Reserve completion for successful finalization.
   - [x] Include estimated time remaining, bitrate and output size when available from the existing progress stream and timer. Skip unavailable values and coalesce updates to avoid blocking FFmpeg.
-  - [ ] Enable the optional Details view by default only after repeated Windows benchmarks show no measurable slowdown beyond normal run-to-run variation. Alternate identical jobs with the basic and expanded displays, comparing elapsed time and throughput. Keep the basic display if testing is inconclusive or shows a slowdown.
+  - [x] Enable Details by default. Keep display comparison under --benchmark-diagnostics. Default Benchmark to Supported only.
 
 ## Sample test
 

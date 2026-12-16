@@ -1,5 +1,9 @@
 # EncodeLab user guide
 
+## Local 0.8.2
+
+Details starts enabled. Benchmark uses the same hardware checks as the main encoder selector. Clear Supported only in the benchmark dialog to see all profiles. Launch EncodeLab.exe --benchmark-diagnostics to expose Basic vs Details for developer testing.
+
 ## New in 0.8.0
 
 - Use **Download tools** to choose a Windows x64 ZIP. EncodeLab looks up the latest full FFmpeg build from GyanD/codexffmpeg and Video Compare from pixop/video-compare. MediaInfo CLI 26.10 comes from MediaArea. Review the URL and size before downloading. The app checks SHA-256 against the GitHub asset digest when available or the pinned MediaInfo digest. Each extraction uses a new directory.
@@ -165,4 +169,4 @@ For range probes, append --ranges after ffprobe. Tests require a recent FFmpeg w
 
 - Start on Windows 10 and 11, switch all three themes and check text contrast, progress, grid, log and dialogs. Reopen to check settings and history.
 - Try a small SDR file with one sample first. Compare two presets and two quality values. Verify recommendation, cancellation, names and manual overrides. Open Video Compare and check the matching segment.
-- Validate hardware modes on matching devices. For expanded progress, alternate repeated identical encodes with basic and expanded telemetry. The Details checkbox defaults to off. Check throughput and elapsed time on your hardware before enabling it routinely. Windows performance has not been measured.
+- Use --benchmark-diagnostics for optional display overhead tests. Details is enabled by default.

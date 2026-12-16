@@ -53,9 +53,10 @@ public partial class MainWindow
         }
         return Path.Combine(Local,Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(signature)))+".json");
     }
+    bool SupportedEncoder(string name)=>!specs[name].Hardware||probes.GetValueOrDefault(name)?.State is "OkGpu" or "PartialGpu";
     void FilterCodecs(object? sender,RoutedEventArgs? e){
         var previous=Codec.SelectedItem as string;
-        var available=specs.Where(k=>SupportedOnly.IsChecked!=true||!k.Value.Hardware||probes.GetValueOrDefault(k.Key)?.State is "OkGpu" or "PartialGpu").Select(k=>k.Key).ToArray();
+        var available=specs.Where(k=>SupportedOnly.IsChecked!=true||SupportedEncoder(k.Key)).Select(k=>k.Key).ToArray();
         if(available.Length==0){SupportedOnly.IsChecked=false;available=specs.Keys.ToArray();}
         if(Codec.ItemsSource is string[] old&&old.SequenceEqual(available))return;
         Codec.ItemsSource=available;

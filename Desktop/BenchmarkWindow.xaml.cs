@@ -7,12 +7,14 @@ public partial class BenchmarkWindow : Window
     readonly Source? video;
     readonly Profile? active;
     readonly Func<string,string> T;
+    readonly Func<string,bool> supported;
     bool ready;
     string extra="";
     public BenchmarkPlan? Plan {get;private set;}
     public BenchmarkWindow(Window owner,Dictionary<string,Spec> specs,Source? video,Profile? active,int start,
-                           Func<string,string> translate,BenchmarkPlan? previous)
+                           Func<string,string> translate,BenchmarkPlan? previous,Func<string,bool>? supported=null)
     {
+        this.supported=supported??(_=>true);
         T=translate;this.specs=specs;this.video=video is {Hdr:false}?video:null;this.active=active;
         InitializeComponent();Owner=owner;
         foreach(System.Collections.DictionaryEntry kv in owner.Resources)
@@ -22,18 +24,29 @@ public partial class BenchmarkWindow : Window
         Input.SelectedIndex=previous?.Video!=null && previous.Video.Path==this.video?.Path?1:0;
         SizePicker.ItemsSource=BenchmarkPlan.Sizes;SizePicker.SelectedItem=previous?.Resolution??"1280x720";
         Rate.ItemsSource=BenchmarkPlan.Rates;Rate.SelectedItem=previous?.Fps??30;
-        Mode.ItemsSource=new[]{T("SpeedOnly"),T("CompareDisplay")};
-        Mode.SelectedIndex=previous?.CompareDetails==true?1:0;
+        bool diagnostic=Environment.GetCommandLineArgs().Contains("--benchmark-diagnostics");
+        if(diagnostic){
+            System.Windows.Controls.Grid.SetRow(OnlySupported,1);
+            ModePanel.Visibility=Visibility.Visible;
+            Mode.ItemsSource=new[]{T("SpeedOnly"),T("CompareDisplay")};
+            Mode.SelectedIndex=previous?.CompareDetails==true?1:0;
+            Footnote.Text=T("BenchDiagnosticNote");
+        }
         Duration.Text=(previous?.Length??12).ToString();
         RepeatCount.ItemsSource=Enumerable.Range(1,10);RepeatCount.SelectedItem=previous?.Repeats??2;
         OffsetBox.Text=(Input.SelectedIndex==1?previous!.Start:start).ToString();
-        UseCurrent.IsEnabled=active!=null;
-        Encoder.ItemsSource=specs.Keys.ToArray();
-        Encoder.SelectedItem=previous?.Profile.Encoder??active?.Encoder??(specs.ContainsKey("libx264")?"libx264":specs.Keys.First());
         ready=true;
-        if(previous!=null)SetProfile(previous.Profile);
-        else if(active!=null)SetProfile(active);
-        else Changed(this,new RoutedEventArgs());
+        Populate(previous?.Profile??active);
+    }
+    void FilterChanged(object sender,RoutedEventArgs args)=>Populate(Plan?.Profile);
+    void Populate(Profile? preferred){
+        var names=specs.Keys.Where(k=>OnlySupported.IsChecked!=true||supported(k)).ToArray();
+        Encoder.ItemsSource=names;
+        UseCurrent.IsEnabled=active!=null&&names.Contains(active.Encoder);
+        if(preferred!=null&&names.Contains(preferred.Encoder))SetProfile(preferred);
+        else if(active!=null&&UseCurrent.IsEnabled)SetProfile(active);
+        else Encoder.SelectedItem=names.Contains("libx264")?"libx264":names.FirstOrDefault();
+        Changed(this,new RoutedEventArgs());
     }
     void ChangeEncoder(object sender,RoutedEventArgs args)
     {

@@ -1,7 +1,7 @@
 <Window x:Class="EncodeLab.Desktop.BenchmarkWindow"
  xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
- WindowStartupLocation="CenterOwner" SizeToContent="Height" Width="570" ResizeMode="NoResize"
+ WindowStartupLocation="CenterOwner" SizeToContent="Height" Width="610" ResizeMode="NoResize"
  Title="{DynamicResource Benchmark}" FontFamily="Segoe UI" FontSize="14" ShowInTaskbar="False">
  <Window.Resources>
   <Style x:Key="Label" TargetType="TextBlock">
@@ -52,7 +52,9 @@
   <TextBlock x:Name="SourceLabel" Margin="0,6,0,0" FontSize="12" TextTrimming="CharacterEllipsis"/>
   <Grid Margin="0,12,0,0">
    <Grid.ColumnDefinitions><ColumnDefinition Width="1.35*"/><ColumnDefinition/><ColumnDefinition Width=".86*"/></Grid.ColumnDefinitions>
-   <StackPanel Margin="0,0,12,0">
+   <Grid.RowDefinitions><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+   <CheckBox x:Name="OnlySupported" IsChecked="True" Click="FilterChanged" Content="{DynamicResource Supported}" VerticalAlignment="Bottom" Margin="0,0,0,6"/>
+   <StackPanel x:Name="ModePanel" Visibility="Collapsed" Margin="0,0,12,0">
     <TextBlock Style="{StaticResource Label}" Text="{DynamicResource BenchMode}"/>
     <ComboBox x:Name="Mode" SelectionChanged="Changed"/>
    </StackPanel>
@@ -68,7 +70,7 @@
   <Border CornerRadius="6" Background="#188094AD" Padding="12" Margin="0,16">
    <StackPanel>
     <TextBlock x:Name="Summary" TextWrapping="Wrap" FontWeight="SemiBold"/>
-    <TextBlock Text="{DynamicResource BenchFootnote}" TextWrapping="Wrap" Margin="0,5,0,0" FontSize="12"/>
+    <TextBlock x:Name="Footnote" Text="{DynamicResource BenchFootnote}" TextWrapping="Wrap" Margin="0,5,0,0" FontSize="12"/>
    </StackPanel>
   </Border>
   <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">

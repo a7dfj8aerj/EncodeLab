@@ -45,6 +45,7 @@ public partial class MainWindow : Window
         english=JsonSerializer.Deserialize<Language>(stream)!;
         InitializeComponent();
         DpiChanged+=(_,_)=>Dispatcher.InvokeAsync(()=>{ScheduleFit();DrawCurve();if(source!=null)RenderMetadata();});
+        Activated+=(_,_)=>RefreshPalette();
         AudioMode.SelectedIndex=0;
         refresh.Tick+=(_,_)=>PaintLive();
         try { var previous=Path.Combine(Root,"Settings","preferences.json");
@@ -92,6 +93,32 @@ public partial class MainWindow : Window
         SyncPlot();
         RefreshButtons();
     }
+    (bool Dark,bool Contrast)? activePalette;
+    void RefreshPalette()
+    {
+        bool dark=prefs.Theme==2;
+        if(prefs.Theme==0){
+            try{dark=Registry.GetValue(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize","AppsUseLightTheme",1) is 0;}
+            catch(System.Security.SecurityException){dark=false;}
+        }
+        bool contrast=SystemParameters.HighContrast;
+        if(activePalette==(dark,contrast))return;
+        activePalette=(dark,contrast);
+        void Set(string key,string light,string night,System.Windows.Media.Brush fallback){
+            Resources[key]=contrast?fallback:new System.Windows.Media.BrushConverter().ConvertFromString(dark?night:light)!;
+        }
+        var paper=SystemColors.WindowBrush;
+        Set("PageSurface","#EDF3F9","#1B1E23",paper);
+        Set("PanelSurface","#FFFFFF","#252A31",paper);
+        Set("PanelEdge","#BDCDDD","#454E5A",SystemColors.WindowTextBrush);
+        Set("GridHeading","#D8E6F4","#343E49",paper);
+        Set("BodyInk","#172F49","#F1F5FA",SystemColors.WindowTextBrush);
+        Set("RestTab","#DDE8F3","#303843",paper);
+        Set("HoverTab","#C4DAF0","#43546A",paper);
+        Set("ChosenTab","#14599C","#154E6A",SystemColors.HighlightBrush);
+        Set("ChosenInk","#FFFFFF","#FFFFFF",SystemColors.HighlightTextBrush);
+        Set("AccentEdge","#083A71","#53D5EE",SystemColors.HighlightTextBrush);
+    }
     void ChangeTheme(object sender,SelectionChangedEventArgs e)
     {
         if(ThemePicker.SelectedIndex<0)return;
@@ -99,6 +126,7 @@ public partial class MainWindow : Window
 #pragma warning disable WPF0001
         Application.Current.ThemeMode=prefs.Theme switch {1=>System.Windows.ThemeMode.Light,2=>System.Windows.ThemeMode.Dark,_=>System.Windows.ThemeMode.System};
 #pragma warning restore WPF0001
+        RefreshPalette();
         if(ready)Save();
     }
     void Save()

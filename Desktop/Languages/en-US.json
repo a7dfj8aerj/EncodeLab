@@ -190,7 +190,7 @@
     "TestHardware": "Check GPU presets",
     "HwTip": "Test each hardware preset and the quality endpoints using synthetic frames. Stop each codec on its first error.",
     "BenchTip": "Choose encoder, preset, quality, clip, length and repeats.",
-    "BenchHelp": "Test encoder speed or compare the Basic and Details displays.",
+    "BenchHelp": "Measure encoding speed on a test pattern or an open SDR video.",
     "ShowReport": "Show report",
     "BenchTitle": "Encoder benchmark",
     "BenchImport": "Use current settings",
@@ -202,7 +202,7 @@
     "SpeedOnly": "Encoding speed",
     "CompareDisplay": "Basic vs Details",
     "BenchRepeats": "Repeats",
-    "BenchFootnote": "One warm-up is excluded. Basic vs Details runs each repeat twice. 2.00× means two seconds of video encoded per second.",
+    "BenchFootnote": "The warm-up is excluded. 2.00× means two seconds of video encoded per second.",
     "BenchRun": "Run benchmark",
     "BenchSummary": "1 warm-up + {0} timed runs · {1}s of video in total",
     "BenchRange": "Use a duration of 1–60 whole seconds. For a video clip, keep the entire interval inside the source.",
@@ -335,6 +335,7 @@
     "ProfileGuide": "Choose a saved profile to load its video settings, or give the current settings a name.",
     "FrameIndex": "Frame",
     "AllTools": "FFmpeg + ffprobe",
-    "InstallSelect": "Choose a tools folder"
+    "InstallSelect": "Choose a tools folder",
+    "BenchDiagnosticNote": "One warm-up is excluded. Basic vs Details runs each repeat twice. 2.00× means two seconds of video encoded per second."
   }
 }
