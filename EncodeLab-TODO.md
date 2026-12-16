@@ -13,13 +13,38 @@ Checked items are implemented. Open items track planned work and verification.
 
 ## Next improvements
 
-- [ ] **Download tools from GitHub** (optional). Let users select FFmpeg with ffprobe, MediaInfo or Video Compare. Show the trusted release repository, version, Windows x64 asset and size before downloading. Verify published checksums or signatures when available, show progress and allow cancellation. Extract to the chosen tools folder and detect the executables. Keep manual selection available and ask before replacing existing tools.
+- [x] User confirmed Sample history CSV export works in v0.7.0.
 
-- [ ] **Automatically find tools in the same folder.** Check beside EncodeLab.exe and in the selected FFmpeg folder for ffmpeg.exe, ffprobe.exe, MediaInfo.exe (GUI or CLI) and video-compare.exe. Keep valid manual selections, prompt only for missing tools when needed, and confirm trust before running newly discovered network executables.
+- [x] User confirmed Sample history import works in v0.7.0.
+- [ ] Confirm that importing the same list twice adds no duplicate rows.
 
-- [ ] Check **Supported only** by default in the Video encoder selector. Allow users to uncheck it to show all detected encoders.
+- [ ] Check text and layout moving between 100% and 200% monitors in both directions. Verify tool setup on Windows with local and network folders.
 
-- [ ] Verify the 0.7.0 controls on Windows, including disconnected shares, per-PC recovery, mixed GPU filtering, multi-track audio and frame-cache reuse after restart.
+## 0.8.0 preview
+
+- [x] Enable Per-Monitor V2 and refresh layout on DPI changes.
+- [x] Start with Supported only checked. Allow showing all encoders.
+- [x] Discover tools beside EncodeLab and FFmpeg. Add optional downloads from GitHub for FFmpeg and Video Compare and from MediaArea for MediaInfo CLI.
+- [x] Recognize dropped video-compare.exe and MediaInfo.exe (GUI or CLI) before video handling, even when FFmpeg is unset. Validate and save the corresponding tool path without asking for FFmpeg or reopening a picker. Preserve the loaded video and keep the previous tool path if validation fails.
+
+- [x] Recognize a dropped ffmpeg.exe before video handling, even on first launch. Use the dropped path for FFmpeg setup without reopening the file picker. Check for ffprobe.exe beside it, explain any validation failure and preserve the current video and last working tool selection. Keep the setup prompt for video drops when FFmpeg is missing.
+
+- [x] Condense the Quality graph sidebar. Size it to fit the legend and metrics, remove repeated CRF labels and give unused width to the plot. Add a Show legend toggle outside the sidebar so users can hide it for a full-width graph and restore it without losing zoom, position or curve selections.
+
+- [x] Quality graph — show the nearest frame number alongside its timestamp and score when hovering over a timeline curve.
+- [x] Disable the timeline slider whenever the full horizontal range is visible, including after Reset view. Enable it only when there is room to pan.
+- [x] In the Quality graph sidebar, keep each sample's lowest single-frame VMAF visible alongside Mean, P1 and P5, even during hover. Show its frame number and time in parentheses, for example “Lowest VMAF 89.42 (frame 137, 00:00:05.440)”. Use the same frame numbering and time reference as the hover readout.
+
+- [x] Improve the **Profiles & options** tab. Review the layout and make profile management and encoder options easier to find and use.
+
+- [x] Make the main tabs from Sample history through Audio more pronounced. Increase spacing and clickable padding, highlight the active tab with a contrasting background and accent underline, and distinguish hover and keyboard focus in both light and dark themes. Keep labels readable at narrow window widths.
+
+- [x] Add Clip-style checkbox filters to the Video encoder and Preset headers in Sample history. List distinct values and support multiple selections, Select all, Select none and Reset. Match any checked value within each column and combine both filters with Clip, text and numeric filters. Include both in Clear filters.
+
+- [x] Hide the existing FFmpeg location column by default in Sample History. Add FFmpeg version and FFmpeg encode command columns, also hidden by default. Capture the version and exact command used for each sample at encode time. Show a dash when unavailable in older history. Expose all three in Columns, preserve saved visibility choices and restore hidden defaults on Reset all.
+
+- [x] User verified mixed-GPU filtering in v0.7.0 on both the laptop and desktop.
+- [ ] Verify the 0.7.0 controls on Windows, including disconnected shares, per-PC recovery, multi-track audio and frame-cache reuse after restart.
 
 ## 0.7.0 preview
 

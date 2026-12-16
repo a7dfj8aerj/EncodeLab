@@ -62,7 +62,7 @@ public partial class MainWindow
     }
     void ResetCurve()
     {
-        seriesVersion++; zoom=1;hidden.Clear();hiddenPoints.Clear();Pan.Value=0;
+        Chart.ToolTip=null;seriesVersion++; zoom=1;Pan.IsEnabled=false;hidden.Clear();hiddenPoints.Clear();Pan.Value=0;
         traces.Clear();hits.Clear();Legend.Children.Clear();Chart.Children.Clear();
         winner=null;knees.Clear();goal=null;
         Readout.Text="";PlotWarning.Visibility=Visibility.Collapsed;
@@ -167,7 +167,7 @@ public partial class MainWindow
             }else{
                 t.ScoreText.Text=$"{T("Average")} {t.Values.Average(p=>p.Score):G6}   ·   {T("Weakest")} {t.Values.Min(v=>v.Score):G6}";
             }
-            var toggle=new CheckBox{IsChecked=true,Content=new TextBlock{Foreground=Brushes.White,Text=string.Join("\n",t.Samples.Select(r=>r.Setting+" · "+string.Join(" / ",new[]{"VMAF","VMAF P1","VMAF P5"}.Select(m=>m.Replace("VMAF ","")+" "+(r.Metric(m)?.ToString("F2")??"—"))))),TextWrapping=TextWrapping.Wrap}};
+            var toggle=new CheckBox{IsChecked=true,Content=new TextBlock{Foreground=Brushes.White,Text=string.Join("\n",t.Samples.Select(r=>(BySize?r.Setting+" · ":"")+string.Join(" / ",new[]{"VMAF","VMAF P1","VMAF P5"}.Select(m=>m.Replace("VMAF ","")+" "+(r.Metric(m)?.ToString("F2")??"—"))))),TextWrapping=TextWrapping.Wrap}};
             toggle.Click+=(_,_)=>{if(toggle.IsChecked==true)hidden.Remove(t);else hidden.Add(t);DrawCurve();};
             item.Children.Add(toggle);
             if(BySize&&t.Samples.Length>1){
@@ -178,6 +178,12 @@ public partial class MainWindow
                     point.Click+=(_,_)=>{if(point.IsChecked==true)hiddenPoints.Remove(r);else hiddenPoints.Add(r);DrawCurve();};
                     item.Children.Add(point);
                 }
+            }
+            foreach(var row in t.Samples){
+                var lowest=new TextBlock{Foreground=Brushes.White,FontSize=12,Text=T("MinVmaf")+" —",TextWrapping=TextWrapping.Wrap};
+                if(BySize&&t.Samples.Length>1)item.Children.Insert(item.Children.IndexOf(toggle)+2+Array.IndexOf(t.Samples,row)*2,lowest);
+                else item.Children.Add(lowest);
+                _=ShowMinimum(row,lowest,!BySize&&plotted=="VMAF"?t.Values:null);
             }
             item.Children.Add(t.ScoreText);Legend.Children.Add(item);
         }
@@ -199,11 +205,28 @@ public partial class MainWindow
         Pan.Value=zoom==1?0:Math.Clamp((anchor-f/zoom)/(1-1/zoom),0,1);
         DrawCurve();e.Handled=true;
     }
+    void ToggleLegend(object sender,RoutedEventArgs e)=>LegendPane.Visibility=LegendSwitch.IsChecked==true?Visibility.Visible:Visibility.Collapsed;
+    static string FrameClock(double seconds){
+        if(!double.IsFinite(seconds)||seconds<0||seconds>1e10)return "—";
+        var time=TimeSpan.FromSeconds(seconds);
+        return $"{(long)time.TotalHours:00}:{time.Minutes:00}:{time.Seconds:00}.{time.Milliseconds:000}";
+    }
+    async Task ShowMinimum(Entry row,TextBlock text,PointScore[]? values){
+        var pair=tools;
+        if(values==null&&pair!=null)values=await Task.Run(()=>FrameCache.Read(pair,row,"VMAF"));
+        if(values is not {Length:>0})return;
+        var index=Enumerable.Range(0,values.Length).MinBy(i=>values[i].Score);
+        var low=values[index];
+        if(!double.IsFinite(low.Time)||Math.Abs(low.Time)>1e10)return;
+        text.Text=$"{T("MinVmaf")} {low.Score:F2} ({T("FrameIndex")} {index+1}, {FrameClock(low.Time)})";
+    }
     void ResizePlot(object sender,SizeChangedEventArgs e)=>DrawCurve();
     double X(double x)=>chartLeft+(x-xMin)*chartWidth/(xMax-xMin);
     double Y(double y)=>22+(double.IsFinite(y)?(yMax-y)*chartHeight/(yMax-yMin):0);
     void DrawCurve()
     {
+        if(Pan==null)return;
+        Pan.IsEnabled=zoom>1&&traces.Count>0;
         if(Chart==null||traces.Count==0)return;
         Chart.Children.Clear();hits.Clear();
         chartLeft=72;chartWidth=Chart.ActualWidth-112;chartHeight=Chart.ActualHeight-66;
@@ -275,9 +298,13 @@ public partial class MainWindow
             int lo=0,hi=v.Length-1;
             while(lo<hi){int m=(lo+hi)/2;if(v[m].Time<time)lo=m+1;else hi=m;}
             if(lo>0&&Math.Abs(v[lo-1].Time-time)<Math.Abs(v[lo].Time-time))lo--;
-            trace.ScoreText.Text=$"#{lo+1}   ·   {plotted}  {v[lo].Score:G6}   ·   {v[lo].Time:F3}s";
+            trace.ScoreText.Text=$"{T("FrameIndex")} {lo+1} · {FrameClock(v[lo].Time)} · {plotted} {v[lo].Score:G6}";
+
             trace.Cursor.Visibility=Visibility.Visible;
             Move(trace.Cursor,X(v[lo].Time),Y(v[lo].Score));
         }
+        var visible=traces.Where(t=>!hidden.Contains(t)).ToList();
+        Chart.ToolTip=string.Join("\n",visible.Select(t=>t.Label+"  "+t.ScoreText.Text));
+        if(visible.FirstOrDefault(t=>t.ScoreText.Text!="—") is {} first)Readout.Text=first.ScoreText.Text+"   |   "+chartSummary;
     }
 }

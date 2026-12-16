@@ -12,7 +12,7 @@ namespace EncodeLab.Desktop;
 
 public record Language(string language,string locale,Dictionary<string,string> strings);
 public record Preferences(string Locale="en-US",string Tool="",int Theme=0,string[]? Builds=null,string ComparePath="",string MediaInfoPath="",bool AutoFit=true,double[]? Widths=null,
-    string[]? HiddenHistory=null, string[]? HiddenBenchmark=null, double[]? BenchmarkWidths=null, bool ColorScale=false);
+    string[]? HiddenHistory=null, string[]? HiddenBenchmark=null, double[]? BenchmarkWidths=null, bool ColorScale=false,int ColumnSchema=0);
 
 public partial class MainWindow : Window
 {
@@ -44,6 +44,7 @@ public partial class MainWindow : Window
         using var stream=typeof(MainWindow).Assembly.GetManifestResourceStream("English")!;
         english=JsonSerializer.Deserialize<Language>(stream)!;
         InitializeComponent();
+        DpiChanged+=(_,_)=>Dispatcher.InvokeAsync(()=>{ScheduleFit();DrawCurve();if(source!=null)RenderMetadata();});
         AudioMode.SelectedIndex=0;
         refresh.Tick+=(_,_)=>PaintLive();
         try { var previous=Path.Combine(Root,"Settings","preferences.json");
@@ -80,6 +81,9 @@ public partial class MainWindow : Window
         RestoreWorkspace();
         PlotMode.ItemsSource=new[]{T("Timeline"),T("QualitySize"),T("QualityRate")};
         PlotMode.SelectedIndex=0;
+        if(prefs.ColumnSchema<1&&prefs.HiddenHistory!=null)
+            prefs=prefs with{HiddenHistory=prefs.HiddenHistory.Concat(["BuildVersion","EncodeCommand"]).Distinct().ToArray()};
+        prefs=prefs with{ColumnSchema=1};
         InitializeColumns();
         LoadHistoryPanel();
         initializing=false;
@@ -112,7 +116,7 @@ public partial class MainWindow : Window
         MediaPickItem.Header=T("PickMedia");
         BenchmarkLanguage();
         GpuGrid.Columns[0].Header=T("Encoder");GpuGrid.Columns[1].Header=T("SupportState");GpuGrid.Columns[2].Header=T("ProbeDetails");
-        string[] keys=["Source","Interval","Encoder","PresetShort","Quality","MeanHeader","P1","P5","SsimHeader","PsnrHeader","Size","Elapsed","Jobs","When","Build","Path","SampleName"];
+        string[] keys=["Source","Interval","Encoder","PresetShort","Quality","MeanHeader","P1","P5","SsimHeader","PsnrHeader","Size","Elapsed","Jobs","When","Build","Path","SampleName","BuildVersion","EncodeCommand"];
         if(ready){
             int mode=PlotMode.SelectedIndex;
             PlotMode.ItemsSource=new[]{T("Timeline"),T("QualitySize"),T("QualityRate")};
@@ -151,7 +155,7 @@ public partial class MainWindow : Window
         if(!idle)PickSpeeds.IsOpen=false;
         OutputPanel.IsEnabled=idle && source!=null;
         StopButton.IsEnabled=!idle;
-        ApplyButton.IsEnabled=idle && one && Results.SelectedItem is Entry en && specs.ContainsKey(en.Profile.Encoder);
+        ApplyButton.IsEnabled=idle && one && Results.SelectedItem is Entry en && Codec.Items.Contains(en.Profile.Encoder);
         CompareButton.IsEnabled=idle && one && tools!=null && Results.SelectedItem is Entry;
         RevealButton.IsEnabled=idle && one && Results.SelectedItem is Entry;
         ClearButton.IsEnabled=idle && rows.Count>0;
@@ -183,10 +187,7 @@ public partial class MainWindow : Window
         if(ready)return;
         if(Environment.GetCommandLineArgs().Contains("--check-layout")){await CheckLayout();return;}
         ready=true;
-        var exe=prefs.Tool;
-        if(string.IsNullOrEmpty(exe)&&!new Uri(Root).IsUnc&&new DriveInfo(Path.GetPathRoot(Root)!).DriveType!=DriveType.Network)exe=Path.Combine(Root,"Tools","ffmpeg.exe");
-        if(await Task.Run(()=>File.Exists(exe)&&File.Exists(Path.Combine(Path.GetDirectoryName(exe)!,"ffprobe.exe"))))await LoadTools(exe);
-        else Status.Text=T("MissingTools")+" "+exe;
+        try{await FindTools(Path.GetDirectoryName(prefs.Tool),true);}catch(Exception ex){Status.Text=ex.Message;}
     }
     async void SwitchBuild(object sender,SelectionChangedEventArgs e)
     {
@@ -224,7 +225,7 @@ public partial class MainWindow : Window
         prefs=prefs with {Tool=exe,Builds=builds};
         Metric.SelectedIndex=pair.Vmaf?0:1;
         PlotMetric.SelectedIndex=MatchMetric.SelectedIndex=Metric.SelectedIndex;
-        SetupAudio(pair);Save(); Describe(); RefreshPlan();await ScanDevices(token,false);
+        SetupAudio(pair);Save();await FindTools(folder,false); Describe(); RefreshPlan();await ScanDevices(token,false);
         Log(exe+"   "+string.Join(", ",specs.Keys)+"   "+Capabilities.Text);
     });
     async void PickTools(object sender,RoutedEventArgs e)
@@ -263,6 +264,7 @@ public partial class MainWindow : Window
         if(current!=null||e.Data.GetData(DataFormats.FileDrop) is not string[] {Length:>0} paths || !File.Exists(paths[0]))return;
         string dropped=paths[0];
         e.Handled=true;
+        if(Path.GetExtension(dropped).Equals(".exe",StringComparison.OrdinalIgnoreCase)){await DroppedTool(dropped);return;}
         if(await EnsureTools())await LoadSource(dropped);
     }
     Task LoadSource(string path)=>Work("Reading",async token=>{

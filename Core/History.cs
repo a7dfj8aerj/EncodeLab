@@ -4,7 +4,7 @@ using System.Text.Json.Serialization;
 namespace EncodeLab.Core;
 
 public record Entry(string RunId,DateTime When,string Source,string Build,Clip Clip,Profile Profile,
-                    string FileName,long Bytes,double Seconds,Quality? Scores,int Jobs,int PlannedClips=1,string? Scorer=null,string? RelativeSample=null,string? RelativeSource=null)
+                    string FileName,long Bytes,double Seconds,Quality? Scores,int Jobs,int PlannedClips=1,string? Scorer=null,string? RelativeSample=null,string? RelativeSource=null,string? BuildVersion=null,string? EncodeCommand=null)
 {
     public double? Metric(string name)=>name switch {
         "VMAF P1"=>Scores?.P1,"VMAF P5"=>Scores?.P5,"SSIM"=>Scores?.Ssim,"PSNR"=>Scores?.Psnr,_=>Scores?.Vmaf};

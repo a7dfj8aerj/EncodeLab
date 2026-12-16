@@ -172,9 +172,11 @@ try {
     var batch=Plan.Matrix("libx264",Spec.For("libx264")!,"ultrafast,veryfast","24,30");
     foreach(var p in batch){
         var path=Path.Combine(store.FullName,Plan.Filename(video,p,clip));
-        await Encode(tool,src,p,clip,path,ct);
+        string? captured=null;
+        await Encode(tool,src,p,clip,path,ct,capture:s=>captured=s);
+        Check(tool.Version?.Contains("ffmpeg version")==true&&captured?.Contains(".partial.mkv")==true,"capture version and command");
         var q=await Score(tool,src,clip,path,ct);
-        scores.Add(new("real",DateTime.Now,video,tool.FFmpeg,clip,p,path,new FileInfo(path).Length,1,q,1));
+        scores.Add(new("real",DateTime.Now,video,tool.FFmpeg,clip,p,path,new FileInfo(path).Length,1,q,1,BuildVersion:tool.Version,EncodeCommand:captured));
     }
     Check(FrameCache.Read(tool,scores[0],"SSIM")?.Length==10,"saved SSIM frames");
     Check(FrameCache.Read(tool,scores[0] with{Clip=new(0,2)},"SSIM")==null,"invalidate stale timeline");
@@ -182,7 +184,7 @@ try {
         var export=Path.Combine(store.FullName,"list."+ext);
         File.WriteAllText(export,ext=="csv"?HistoryTools.Csv(scores,["header"]):Insights.Text(scores,["header"]));
         var read=ImportList.Read(export);
-        Check(read.Items.Count==4&&read.Invalid==0&&read.Items[0].FileName==scores[0].FileName,"import "+ext);
+        Check(read.Items.Count==4&&read.Invalid==0&&read.Items[0].FileName==scores[0].FileName&&read.Items[0].EncodeCommand==scores[0].EncodeCommand&&read.Items[0].BuildVersion==tool.Version,"import "+ext);
     }
     Check(scores.Count==4 && scores.All(r=>r.Scores?.Ssim>0),"2 by 2 real batch");
 } finally {store.Delete(true);}
@@ -209,7 +211,7 @@ var sizeCeiling=new Bounds(null,3);
 Check(rangeFloor.Includes(95)&&sizeCeiling.Includes(3)&&!rangeFloor.Includes(null)&&!sizeCeiling.Includes(3.001),"inclusive bounds and missing values");
 Check(HistoryTools.Rank("Seconds",2,2,3)==1 && HistoryTools.Rank("MiB",3,2,3)==0 &&
     HistoryTools.Rank("Scores.Vmaf",95,90,100)==.5 && HistoryTools.Rank("Scores.Ssim",1,1,1)==null,"color direction and neutral ties");
-var csv=HistoryTools.Csv([samples[0] with{Source="İş, \"test\"\r\n01"}],Enumerable.Repeat("col",17));
+var csv=HistoryTools.Csv([samples[0] with{Source="İş, \"test\"\r\n01"}],Enumerable.Repeat("col",19));
 Check(csv.Contains("\"İş, \"\"test\"\"\r\n01\""),"CSV Unicode quotes commas and embedded newline");
 Check(Insights.Smallest([Make(p1,0,0,95)],"VMAF",90)==null,"zero size guard");
 Check(Sampling.Fallback(6).Starts.Single()==0 && Sampling.Fallback(6).Length==6,"short sources");
@@ -333,7 +335,7 @@ Check(Insights.Knee(testrows.Select((x,i)=>x with {Scores=new(70+i,.8,34)}),"VMA
 Check(Insights.Smallest(testrows,"VMAF",95)==testrows[3]&&Insights.Smallest(testrows,"VMAF",99)==null,"smallest qualifying point");
 var tr=testrows[0] with{Source=@"C:\kayıtlar\Öğrenci.mkv",Build=@"C:\Tools\ffmpeg.exe",Scores=new(94.1,.94,40,81.5,89.5)};
 Check(!Insights.SameFootage(tr,testrows[0]) && !Insights.SameFootage(tr,tr with{Clip=new(1,1)}) && Insights.SameFootage(tr,tr with{Bytes=999}),"same footage check");
-var serialized=Insights.Text([tr,testrows[2]],Enumerable.Repeat("col",17));
+var serialized=Insights.Text([tr,testrows[2]],Enumerable.Repeat("col",19));
 Check(serialized.Split("\r\n")[1].StartsWith(tr.Source) && serialized.Contains("81.50\t89.50")&&serialized.Contains(tr.Build),"preserved TSV order, Unicode, tails, and paths");
 Check(tr.Metric("VMAF P5")==89.5 && tr.Metric("VMAF P1")==81.5,"tail metrics for recommendations");
 var targetFile=Path.GetTempFileName();

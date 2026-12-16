@@ -16,7 +16,7 @@ public partial class MainWindow
         if(Results.SelectedItem is not Entry r || tools==null)return;
         if(!File.Exists(r.FileName)||!File.Exists(r.Source)){Status.Text=T("NotHere");return;}
         if(!specs.ContainsKey("ffv1")){Status.Text=T("NoRef");return;}
-        string viewer=File.Exists(prefs.ComparePath)?prefs.ComparePath:Path.Combine(Root,"Tools","video-compare.exe");
+        string viewer=File.Exists(prefs.ComparePath)?prefs.ComparePath:"";
         if(!File.Exists(viewer))
         {
             var dialog=new Microsoft.Win32.OpenFileDialog {Title=T("CompareSelect"),Filter="Video Compare|video-compare.exe"};
@@ -117,7 +117,7 @@ public partial class MainWindow
 
     bool Filter(object obj)
     {
-        if(obj is not Entry r || !PassesRanges(r)||selectedClips!=null&&!selectedClips.Contains((r.Source,r.Clip)))return false;
+        if(obj is not Entry r || !PassesRanges(r)||!PassesChoices(r)||selectedClips!=null&&!selectedClips.Contains((r.Source,r.Clip)))return false;
         string text=$"{r.Source} {r.SampleName} {r.Profile.Encoder} {r.Profile.Preset} {r.Setting} {r.Stamp} {r.Build} {r.Interval} {r.RunId}";
         return SearchBox.Text.Split(' ',StringSplitOptions.RemoveEmptyEntries).All(word=>text.Contains(word,StringComparison.OrdinalIgnoreCase));
     }
@@ -218,7 +218,7 @@ public partial class MainWindow
                 string path=Path.Combine(folder.FullName,Plan.Filename(s.Path,p,c));
                 bool scoring=s.CanMeasure && p.Encoder!="prores_ks";
                 item=Track(index,s,p,c,scoring);
-                await Encode(pair,s,p,c,path,token,log,item.Feed);
+                string? command=null;await Encode(pair,s,p,c,path,token,log,item.Feed,capture:value=>command=value);
                 item.Time.Stop();
                 Quality? quality=null;
                 if(scoring)
@@ -230,7 +230,7 @@ public partial class MainWindow
                     {missing=true;Log(T("Metric")+" "+ex.Message);}
                     finally{item.Scoring.Stop();}
                 }
-                var row=new Entry(runId,when,s.Path,pair.FFmpeg,c,p,path,new FileInfo(path).Length,item.Time.Elapsed.TotalSeconds,quality,jobs,clips.Length);
+                var row=new Entry(runId,when,s.Path,pair.FFmpeg,c,p,path,new FileInfo(path).Length,item.Time.Elapsed.TotalSeconds,quality,jobs,clips.Length,BuildVersion:pair.Version,EncodeCommand:command);
                 try{History.Append(Store,row);}catch(Exception e){lost=true;Log(e.Message);}
                 rows.Insert(0,row);
                 if(Results.Items.Contains(row))Results.SelectedItem=row;

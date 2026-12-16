@@ -26,7 +26,7 @@ public static class ImportList
                 var profile=new Profile(a[2],a[3],int.TryParse(a[4].Split(' ')[^1],out var q)?q:0);
                 var date=DateTime.Parse(a[13],CultureInfo.InvariantCulture);
                 var score=new Quality(N(5),N(8)??double.NaN,N(9)??double.NaN,N(6),N(7));
-                items.Add(new("import-"+a[13],date,a[0],a[14],clip,profile,a[15],checked((long)((N(10)??throw new FormatException())*1048576)),N(11)??0,score,int.Parse(a[12])));
+                items.Add(new("import-"+a[13],date,a[0],a[14],clip,profile,a[15],checked((long)((N(10)??throw new FormatException())*1048576)),N(11)??0,score,int.Parse(a[12]),BuildVersion:a.ElementAtOrDefault(17),EncodeCommand:a.ElementAtOrDefault(18)));
             }catch(Exception ex) when(ex is FormatException or IndexOutOfRangeException or OverflowException or MalformedLineException){invalid++;}
         }
         return(items,invalid);

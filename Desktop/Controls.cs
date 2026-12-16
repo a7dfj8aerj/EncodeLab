@@ -113,7 +113,7 @@ public partial class MainWindow
     void LoadProfile(object sender,RoutedEventArgs e)=>Edit(()=>{
         if(Saved.SelectedItem is not Preset item)return;
         var p=item.Settings;
-        if(!specs.TryGetValue(p.Encoder,out var limits))throw new ArgumentException("BuildError");
+        if(!Codec.Items.Contains(p.Encoder)||!specs.TryGetValue(p.Encoder,out var limits))throw new ArgumentException("BuildError");
         Plan.Matrix(p.Encoder,limits,item.BatchSpeeds,item.BatchQualities);
         Plan.Matrix(p.Encoder,limits,p.Preset,p.Crf.ToString());
         Advanced.Parse(p.Extra,definitions[p.Encoder]);

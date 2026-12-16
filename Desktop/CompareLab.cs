@@ -74,13 +74,13 @@ public partial class MainWindow
                         Status.Text=T("Working")+"  "+label;
                         var feed=new Telemetry(s,c);
                         var timer=Stopwatch.StartNew();
-                        await Encode(candidate.Tools,s,p,c,path,token,log,feed);
+                        string? command=null;await Encode(candidate.Tools,s,p,c,path,token,log,feed,capture:value=>command=value);
                         timer.Stop();
                         Status.Text=T("Scoring")+"  "+label;
                         var progress=new QualityProgress(feed.Duration,feed.Latest?.Frame);
                         var scores=await MeasureLive(progress,()=>Score(scorer,s,c,path,token,log,progress));
                         var item=new Entry(runId,when,s.Path,candidate.Tools.FFmpeg,c,p,path,new FileInfo(path).Length,
-                            timer.Elapsed.TotalSeconds,scores,1,clips.Length,scorer.FFmpeg);
+                            timer.Elapsed.TotalSeconds,scores,1,clips.Length,scorer.FFmpeg,BuildVersion:candidate.Tools.Version,EncodeCommand:command);
                         History.Append(Store,item);rows.Insert(0,item);
                         return item;
                     },token);

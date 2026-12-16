@@ -32,7 +32,7 @@ public partial class MainWindow
         if (prefs.BenchmarkWidths is {} widths && widths.Length == BenchmarkTable.Columns.Count)
             for (int i=0; i<widths.Length; i++)
                 BenchmarkTable.Columns[i].Width = Math.Max(ManualColumnMinimum, widths[i]);
-        ApplyVisibility(Results, prefs.HiddenHistory);
+        ApplyVisibility(Results, prefs.HiddenHistory??["Build","BuildVersion","EncodeCommand"]);
         ApplyVisibility(BenchmarkTable, prefs.HiddenBenchmark);
     }
 
@@ -133,7 +133,7 @@ public partial class MainWindow
             editors.Add((column,check,field,initial));
         }
         reset.Click+=(_,_)=>{
-            ApplyVisibility(grid,null);
+            ApplyVisibility(grid,grid==Results?["Build","BuildVersion","EncodeCommand"]:null);
             if (grid==Results) {
                 FitColumns.IsChecked=true;
                 prefs=prefs with { Widths=null };

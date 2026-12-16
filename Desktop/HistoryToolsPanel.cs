@@ -83,11 +83,11 @@ public partial class MainWindow
         ((System.ComponentModel.ICollectionView)Results.ItemsSource).Refresh();
         foreach(var (key,button) in filters)
         {
-            bool active=limits.ContainsKey(key)||key=="Clip.Start"&&selectedClips!=null;
+            bool active=choices.ContainsKey(key)||limits.ContainsKey(key)||key=="Clip.Start"&&selectedClips!=null;
             button.Background=active?new SolidColorBrush(Color.FromRgb(19,96,170)):Brushes.Transparent;
             button.Foreground=active?Brushes.White:Results.Foreground;
         }
-        ClearFilters.Visibility=selectedClips!=null||limits.Count>0 || SearchBox.Text.Length>0 ? Visibility.Visible:Visibility.Collapsed;
+        ClearFilters.Visibility=choices.Count>0||selectedClips!=null||limits.Count>0 || SearchBox.Text.Length>0 ? Visibility.Visible:Visibility.Collapsed;
         UpdateColors();
         ScheduleFit();
         RefreshButtons();
@@ -97,7 +97,7 @@ public partial class MainWindow
 
     void ClearAllFilters(object sender,RoutedEventArgs e)
     {
-        limits.Clear();selectedClips=null;
+        choices.Clear();limits.Clear();selectedClips=null;
         if(SearchBox.Text.Length==0)RefreshHistoryView();
         else SearchBox.Clear();
     }
@@ -106,20 +106,46 @@ public partial class MainWindow
     {
         var button=(Button)sender;
         if(button.TemplatedParent is not DataGridColumnHeader {Column:{} column} ||
-            !Results.Columns.Contains(column) || (column.SortMemberPath!="Clip.Start"&&!NumericFields.Contains(column.SortMemberPath)))return;
+            !Results.Columns.Contains(column) || (column.SortMemberPath is not ("Clip.Start" or "Profile.Encoder" or "Profile.Preset")&&!NumericFields.Contains(column.SortMemberPath)))return;
         string key=column.SortMemberPath;
         filters[key]=button;
         button.Tag=key;
         button.Visibility=Visibility.Visible;
         button.ToolTip=T("FilterValues")+" · "+column.Header;
-        if(limits.ContainsKey(key)){button.Background=new SolidColorBrush(Color.FromRgb(19,96,170));button.Foreground=Brushes.White;}
+        if(limits.ContainsKey(key)||choices.ContainsKey(key)||key=="Clip.Start"&&selectedClips!=null){button.Background=new SolidColorBrush(Color.FromRgb(19,96,170));button.Foreground=Brushes.White;}
     }
 
+    readonly Dictionary<string,HashSet<string>> choices=new();
+    static string Choice(Entry row,string key)=>key=="Profile.Encoder"?row.Profile.Encoder:row.Profile.Preset;
+    bool PassesChoices(Entry r)=>choices.All(pair=>pair.Value.Contains(Choice(r,pair.Key)));
+    void ChooseValues(Button button,string key){
+        var menu=new ContextMenu{PlacementTarget=button};
+        var values=rows.Select(r=>Choice(r,key)).Distinct().OrderBy(s=>s).ToArray();
+        var selected=new HashSet<string>(choices.GetValueOrDefault(key)??new HashSet<string>(values));
+        var checks=new List<MenuItem>();
+        void Apply(){
+            if(selected.Count==values.Length)choices.Remove(key);else choices[key]=selected;
+            foreach(var check in checks)check.IsChecked=selected.Contains((string)check.Tag);
+            RefreshHistoryView();
+        }
+        foreach(var label in new[]{"ClipAll","ClearClips","ResetFilter"}){
+            var option=new MenuItem{Header=T(label),StaysOpenOnClick=label!="ResetFilter"};
+            option.Click+=(_,_)=>{selected.Clear();if(label!="ClearClips")selected.UnionWith(values);Apply();};
+            menu.Items.Add(option);
+        }
+        foreach(var value in values){
+            var check=new MenuItem{Header=value.Replace("_","__"),Tag=value,IsCheckable=true,IsChecked=selected.Contains(value),StaysOpenOnClick=true};
+            check.Click+=(_,_)=>{if(check.IsChecked)selected.Add(value);else selected.Remove(value);Apply();};
+            menu.Items.Add(check);checks.Add(check);
+        }
+        menu.IsOpen=true;
+    }
     void OpenRange(object sender,RoutedEventArgs e)
     {
         e.Handled=true;
         var button=(Button)sender;
         if(button.Tag is not string key)return;
+        if(key is "Profile.Encoder" or "Profile.Preset"){ChooseValues(button,key);return;}
         if(key=="Clip.Start"){ChooseClips(button);return;}
         var values=rows.Select(r=>HistoryTools.Value(r,key)).OfType<double>().Where(double.IsFinite).ToArray();
         var old=limits.GetValueOrDefault(key,new Bounds(null,null));

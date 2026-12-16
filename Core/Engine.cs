@@ -16,7 +16,7 @@ public record Source(string Path, double Seconds, string Codec, int Width, int H
 public record Profile(string Encoder, string Preset, int Crf,string Extra="");
 public record Clip(int Start, int Length);
 public record Quality(double? Vmaf, double Ssim, double Psnr,double? P1=null,double? P5=null);
-public record Tools(string FFmpeg, string FFprobe, string[] Encoders, bool Vmaf){ public string[] AudioEncoders {get;init;}=[]; }
+public record Tools(string FFmpeg, string FFprobe, string[] Encoders, bool Vmaf){ public string? Version {get;init;} public string[] AudioEncoders {get;init;}=[]; }
 
 public static class Engine
 {
@@ -98,21 +98,24 @@ public static class Engine
     public static async Task<Tools> Inspect(string ff,string probe,CancellationToken token)
     {
         await Run(probe,["-version"],token);
+        var version=(await Run(ff,["-version"],token)).Split('\n')[0].Split(" Copyright")[0].Trim();
         var codecs=await Run(ff,["-hide_banner","-encoders"],token);
         var filters=await Run(ff,["-hide_banner","-filters"],token);
         return new(ff,probe,Spec.Discover(codecs),
-            Regex.IsMatch(filters,@"\blibvmaf\b")) { AudioEncoders=Regex.Matches(codecs,@"(?m)^ *A[.A-Z]{5} +([a-zA-Z0-9_]+)").Select(m=>m.Groups[1].Value).Distinct().ToArray() };
+            Regex.IsMatch(filters,@"\blibvmaf\b")) { Version=version,AudioEncoders=Regex.Matches(codecs,@"(?m)^ *A[.A-Z]{5} +([a-zA-Z0-9_]+)").Select(m=>m.Groups[1].Value).Distinct().ToArray() };
     }
 
     public static async Task Encode(Tools tools,Source src,Profile profile,Clip? clip,string target,
-        CancellationToken token,IProgress<string>? log=null,Telemetry? telemetry=null,AudioPlan? audio=null)
+        CancellationToken token,IProgress<string>? log=null,Telemetry? telemetry=null,AudioPlan? audio=null,Action<string>? capture=null)
     {
         if(File.Exists(target) || Path.GetFullPath(target).Equals(Path.GetFullPath(src.Path),StringComparison.OrdinalIgnoreCase))
             throw new IOException("Exists");
         var partial=Path.Combine(Path.GetDirectoryName(Path.GetFullPath(target))!,Guid.NewGuid()+".partial.mkv");
         try
         {
-            await Run(tools.FFmpeg,EncodeArgs(src,profile,clip,partial,audio),token,log,
+            var args=EncodeArgs(src,profile,clip,partial,audio);
+            capture?.Invoke(Command(tools.FFmpeg,args));
+            await Run(tools.FFmpeg,args,token,log,
                 telemetry==null ? null : telemetry.Accept);
             token.ThrowIfCancellationRequested();
             if(new FileInfo(partial).Length==0) throw new InvalidDataException("Empty");

@@ -25,7 +25,7 @@ public partial class MainWindow
         string file=source.Path;
         try{
             bool pick=sender!=MediaInfo || System.Windows.Input.Keyboard.Modifiers.HasFlag(System.Windows.Input.ModifierKeys.Shift);
-            var exe=pick?null:new[]{prefs.MediaInfoPath,Path.Combine(Root,"Tools","MediaInfo.exe"),
+            var exe=pick?null:new[]{prefs.MediaInfoPath,
                 Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles),"MediaInfo","MediaInfo.exe"),
                 Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86),"MediaInfo","MediaInfo.exe"),
                 Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"Programs","MediaInfo","MediaInfo.exe")}

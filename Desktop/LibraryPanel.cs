@@ -41,7 +41,7 @@ public partial class MainWindow
     void ReloadRows(){
         rows.Clear();
         foreach(var row in History.Read(Store).Reverse())rows.Add(Resolve(row));
-        selectedClips=null;RefreshHistoryView();
+        selectedClips=null;choices.Clear();RefreshHistoryView();
     }
     void Relink(object sender,RoutedEventArgs e){
         if(current!=null)return;

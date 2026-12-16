@@ -1,5 +1,14 @@
 # EncodeLab user guide
 
+## New in 0.8.0
+
+- Use **Download tools** to choose a Windows x64 ZIP. EncodeLab looks up the latest full FFmpeg build from GyanD/codexffmpeg and Video Compare from pixop/video-compare. MediaInfo CLI 26.10 comes from MediaArea. Review the URL and size before downloading. The app checks SHA-256 against the GitHub asset digest when available or the pinned MediaInfo digest. Each extraction uses a new directory.
+- Drop a trusted ffmpeg.exe, MediaInfo.exe or video-compare.exe to configure it. Keep ffprobe.exe beside FFmpeg. EncodeLab checks the application folder, Tools and the selected FFmpeg folder for missing programs.
+- **Supported only** starts checked. Uncheck it before applying a saved profile for an encoder omitted by the device scan.
+- Use the Video encoder and Preset header filters alongside Clip. Columns can reveal the FFmpeg location, version and command. The command records the temporary filename used before the final rename. Exports include these fields and may contain private paths.
+- The graph legend shows the lowest cached VMAF, its one-based sample frame and time. A dash indicates unavailable frame data. Use **Show legend** to reclaim the space. Zoom in before dragging the slider.
+- Windows uses per-monitor DPI scaling. Moving the window between displays refreshes the plot and automatic column measurements.
+
 ## New in 0.7.0
 
 - **Audio** applies to full encodes. Copy original keeps all audio streams without recompression. Encode uses one set of options for all tracks. Automatic lets FFmpeg choose settings. No audio removes every audio track. Queue entries retain their settings.

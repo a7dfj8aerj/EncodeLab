@@ -184,6 +184,13 @@ public partial class MainWindow
                     new Profile("libsvtav1","4",24+i),@"C:\demo"+i+".mkv",5000000-i*1000000,10,
                     new Quality(98-i,.99,40,92-i,95-i),1));
             }
+            if(SupportedOnly.IsChecked!=true||Results.Columns.Count!=19||
+               Results.Columns.Skip(17).Any(c=>c.Visibility!=Visibility.Collapsed))throw new Exception("Default encoder or metadata visibility");
+            choices["Profile.Encoder"]=new(){"libsvtav1"};
+            choices["Profile.Preset"]=new(){"3"};
+            RefreshHistoryView();
+            if(Results.Items.Count!=0)throw new Exception("Preset filter");
+            choices["Profile.Preset"]=new(){"3","4"};
             limits["Scores.Vmaf"]=new Bounds(96,null);
             limits["MiB"]=new Bounds(null,3);
             RefreshHistoryView();
@@ -230,6 +237,10 @@ public partial class MainWindow
             await System.Windows.Threading.Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
             plotted="VMAF";SizePlot(rows.TakeLast(4).ToArray());
             if(traces.Count!=1 || winner==null)throw new Exception("Quality vs Size graph");
+            if(Pan.IsEnabled)throw new Exception("Timeline enabled at fit");
+            LegendSwitch.IsChecked=false;ToggleLegend(this,new RoutedEventArgs());
+            if(LegendPane.Visibility!=Visibility.Collapsed)throw new Exception("Legend remained open");
+            LegendSwitch.IsChecked=true;ToggleLegend(this,new RoutedEventArgs());
             Tabs.SelectedItem=EncoderTab;
             inventory=string.Join(", ",Enumerable.Range(1,180).Select(i=>$"test_encoder_{i:000}"));
             RefreshPlan();

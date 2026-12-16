@@ -12,7 +12,7 @@ Choose a Windows 10 or 11 package from the release assets.
 - **Lite** (`win-x64-lite.zip`) has the same features and requires [.NET 10 Desktop Runtime x64](https://dotnet.microsoft.com/en-us/download/dotnet/10.0).
 
 1. Extract the ZIP to a writable folder and run **EncodeLab.exe**.
-2. Choose **Select FFmpeg** and locate `ffmpeg.exe`. Keep `ffprobe.exe` in the same folder. For VMAF, use an FFmpeg build with `libvmaf`.
+2. Choose **Download tools**, drop a trusted `ffmpeg.exe`, or browse with **Select FFmpeg**. Keep `ffprobe.exe` in the same folder. For VMAF, use an FFmpeg build with `libvmaf`.
 3. Drop a video into the window and review the suggested sample times.
 
 ## Compare settings

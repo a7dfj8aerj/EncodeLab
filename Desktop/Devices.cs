@@ -60,6 +60,7 @@ public partial class MainWindow
         if(Codec.ItemsSource is string[] old&&old.SequenceEqual(available))return;
         Codec.ItemsSource=available;
         Codec.SelectedItem=previous!=null&&available.Contains(previous)?previous:available.FirstOrDefault();
+        RefreshButtons();
     }
     async void ScanGpuNow(object sender,RoutedEventArgs e)=>await Work("Testing",token=>ScanDevices(token,true));
     async Task ScanDevices(CancellationToken token,bool force){

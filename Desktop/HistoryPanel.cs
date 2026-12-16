@@ -80,9 +80,10 @@ public partial class MainWindow
         }
         double[] sizes=columns.Select(c=>Width(c.Header?.ToString()??"",true)).ToArray();
         for(int i=0;i<columns.Count;i++){
-            if(i==1||NumericFields.Contains(columns[i].SortMemberPath))sizes[i]+=24;
+            if(i is 1 or 2 or 3||NumericFields.Contains(columns[i].SortMemberPath))sizes[i]+=24;
             columns[i].MinWidth=sizes[i];
         }
+        sizes[17]=Math.Max(185,sizes[17]);sizes[18]=Math.Max(420,sizes[18]);
         sizes[16]=Math.Max(165,sizes[16]);
         // Measure the realized viewport plus a small leading sample. Avoid scanning years of history on resize.
         var panel=FindVisual<ScrollViewer>(Results);
