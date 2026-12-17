@@ -92,16 +92,22 @@ public partial class MainWindow
                 using var hash=IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
                 Bar.IsIndeterminate=false;Bar.Value=0;
                 await using(var output=File.Create(zip)){
+                    var clock=System.Diagnostics.Stopwatch.StartNew();long previous=0;
                     var buffer=new byte[131072];long size=0;int read;
                     while((read=await data.ReadAsync(buffer,token))>0){
                         size+=read;
                         if(size>asset.Size)throw new IOException("HashError");
                         hash.AppendData(buffer,0,read);await output.WriteAsync(buffer.AsMemory(0,read),token);
-                        Bar.Value=(double)size/asset.Size;
+                        if(clock.ElapsedMilliseconds>=300||size==asset.Size){
+                            Bar.Value=(double)size/asset.Size;
+                            Status.Text=string.Format(T("Transfer"),Bar.Value,size/1048576d,asset.Size/1048576d,(size-previous)/1048576d/Math.Max(.001,clock.Elapsed.TotalSeconds));
+                            previous=size;clock.Restart();
+                        }
                     }
                     if(size!=asset.Size||asset.Digest!=null&&!Convert.ToHexString(hash.GetHashAndReset()).Equals(asset.Digest,StringComparison.OrdinalIgnoreCase))throw new IOException("HashError");
                 }
                 Bar.IsIndeterminate=true;
+                Status.Text=T("Unpack");
                 result=await Task.Run(()=>ExtractTool(zip,target,name,token),token);
             }finally{dir.Delete(true);}
         });

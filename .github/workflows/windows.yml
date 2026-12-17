@@ -132,9 +132,14 @@ jobs:
             fi
             flags=()
             if [[ "$VERSION" == 0.* || "$VERSION" == *-* ]]; then flags+=(--prerelease); fi
+            notes="releases/$tag.md"
+            if [[ ! -s "$notes" ]]; then
+              notes="$RUNNER_TEMP/highlights.md"
+              printf '## Highlights\n\nSee the [version history](https://github.com/%s/blob/%s/EncodeLab-TODO.md) and generated changes below.\n' "$GH_REPO" "$tag" > "$notes"
+            fi
             gh release create "$tag" "packages/$full" "packages/$lite" --target "$GITHUB_SHA" \
               --title "EncodeLab $tag" --generate-notes "${flags[@]}" \
-              --notes "The win-x64 ZIP includes .NET. The smaller win-x64-lite ZIP requires .NET 10 Desktop Runtime x64."
+              --notes-file "$notes"
           fi
           published=$(gh release view "$tag" --json assets --jq '.assets[] | select(.state == "uploaded") | .name')
           grep -Fx "$full" <<< "$published"

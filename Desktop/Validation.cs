@@ -52,7 +52,7 @@ public partial class MainWindow
             try {active=Profiles(false).Single();}catch(ArgumentException){ /* An independent selection is still possible. */ }
         int.TryParse(Plan.Values(Offset.Text).FirstOrDefault(),out int start);
         var previous=previousBuild==tools.FFmpeg?previousBenchmark:null;
-        var dialog=new BenchmarkWindow(this,specs,source,active,Math.Max(0,start),T,previous,SupportedEncoder);
+        var dialog=new BenchmarkWindow(this,specs,source,active,Math.Max(0,start),T,previous,SupportedEncoder,tools);
         if(dialog.ShowDialog()!=true||dialog.Plan is not {} plan)return;
         previousBenchmark=plan;previousBuild=tools.FFmpeg;
         await Work("Working",async token=>{
@@ -89,9 +89,10 @@ public partial class MainWindow
                             measuredFrames=frames;measuredLength=duration;
                             benchmarkState="";
                             BenchStatus.Text=StatusDescription();
-                        }else{
+                        }
+                        if(!plan.Warm||i>0){
                             var reading=new BenchMeasurement(job.Time.Elapsed.TotalSeconds,frames,duration,new FileInfo(target).Length);
-                            AddBenchmarkRun(i,detail,reading);
+                            AddBenchmarkRun(plan.Warm?i:i+1,detail,reading);
                         }
                         job.Complete=true;
                     }finally{Retire(job,job.Complete);}

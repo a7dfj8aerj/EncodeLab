@@ -1,6 +1,30 @@
 # EncodeLab user guide
 
-## Local 0.8.2
+## Help and shortcuts
+
+Press F1 for the current tab or focused setting. Close help with Escape. Use ? to read the offline guide or visit the installed release.
+
+## Profiles and options
+
+Save the current encoder, preset and quality under a descriptive name. Load a profile to reuse it. Advanced options depend on the FFmpeg build.
+
+## Queue
+
+Choose a unique output file per job. Check video and audio options before running the queue.
+
+## Match quality
+
+Add two or more candidates and choose a score floor. The search encodes trials to find a setting near that score for each candidate.
+
+## Activity log
+
+Review FFmpeg commands and errors. Remove private paths before sharing reports.
+
+## Audio
+
+Copy original preserves tracks. Encode uses one setting for all tracks. No audio omits them. Sample tests are video-only.
+
+## New in 0.8.2
 
 Details starts enabled. Benchmark uses the same hardware checks as the main encoder selector. Clear Supported only in the benchmark dialog to see all profiles. Launch EncodeLab.exe --benchmark-diagnostics to expose Basic vs Details for developer testing.
 
@@ -44,6 +68,10 @@ In Sample history or the benchmark report, click **Columns…**. Uncheck columns
 
 ## Benchmark results
 
+Select Standard, High motion, Fine detail, Film grain, Animation, Screen content, Dark scene, Camera movement or Mixed complexity. Mixed distributes frames across all eight scenes. Preview pattern plays a scaled 12 fps loop. The screen pattern simulates scrolling grid lines. Fine detail requires the zoneplate filter.
+
+Warm-up defaults to enabled. Disable it to include the first run. The requested number of timed repeats stays the same.
+
 - Open **Encoder details → Benchmark…** and run a test. The report adds one row per completed timed run. Click a column header to sort by run, display, time, FPS, real-time speed or size. Click again to reverse the order.
 - The highlighted summary stays above the table when you scroll. Each metric has its own median. Basic vs Details shows separate medians and the percentage change in median elapsed time relative to Basic. Positive means Details took longer. The warm-up is excluded.
 - **Copy report** copies the current sort order as tab-separated text with settings, the full FFmpeg path and available summaries. Use Ctrl+C on selected rows for just those rows. The full report includes local paths. Check them before sharing.
@@ -65,6 +93,8 @@ Open a video, then click **Open in MediaInfo**. Both the GUI and the command-lin
 - To switch editions, right-click **Open in MediaInfo** and choose **Select MediaInfo.exe**. Shift+click also opens the file picker. Cancelling keeps the previous choice.
 
 ## Comparing samples
+
+Select multiple history rows using Ctrl or Shift and right-click to plot them. The VMAF hover list ranks visible curves by the nearest frame score, highest first. Missing scores come last. Legend order remains unchanged.
 
 - Drop a video onto the window. On first use, select ffmpeg.exe with ffprobe.exe beside it. After validation EncodeLab opens the dropped video. Cancelling leaves the current source unchanged.
 - Widen the window for additional source metadata where available. **Open in MediaInfo** opens the current source using your selected MediaInfo edition. If needed, choose your trusted MediaInfo.exe once. EncodeLab remembers the location.
@@ -122,8 +152,8 @@ Open **Encoder details → Benchmark…**. Select an encoder available in the ac
 
 - **Test pattern** uses a temporary generated clip, from 360p to 2160p at 24, 25, 30, 50 or 60 fps. Creating the input requires FFmpeg's testsrc2 source and libx264, FFV1 or MPEG-4. Preparation time is excluded. Higher resolutions, frame rates and long clips can use considerable temporary storage.
 - **Open video clip** appears when you have an SDR file open. Choose the start and length in whole seconds. The benchmark uses the original resolution and frame timing and encodes only video.
-- Set the length to 1–60 seconds and choose 1–10 repeats. **Encoding speed** performs one excluded warm-up and one timed encode per repeat. **Basic vs Details** performs a warm-up followed by paired runs for each repeat, reversing order between pairs. The original Details setting is restored afterward.
-- The report shows elapsed seconds, frames per second, real-time factor, output size and medians. The factor equals media duration divided by elapsed time. A 12-second clip encoded in 6 seconds is 2.00×. For source clips the warm-up output duration is read with FFprobe when available. Timings include FFmpeg startup, decoding and writing the temporary output. Keep source, duration, resolution and frame rate identical when comparing encoders. Results also appear in the activity log. Temporary media are removed after the run.
+- Set the length to 1–60 seconds and choose 1–10 repeats. **Encoding speed** performs an optional excluded warm-up and one timed encode per repeat. **Basic vs Details** performs an optional warm-up followed by paired runs for each repeat, reversing order between pairs. The original Details setting is restored afterward.
+- The report shows elapsed seconds, frames per second, real-time factor, output size and medians. The factor equals media duration divided by elapsed time. A 12-second clip encoded in 6 seconds is 2.00×. For source clips the first output duration is read with FFprobe when available. Timings include FFmpeg startup, decoding and writing the temporary output. Keep source, duration, resolution and frame rate identical when comparing encoders. Results also appear in the activity log. Temporary media are removed after the run.
 
 ## Progress and history
 

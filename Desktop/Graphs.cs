@@ -291,6 +291,7 @@ public partial class MainWindow
         }
         double time=xMin+(xMax-xMin)*Math.Clamp((mouse.X-chartLeft)/chartWidth,0,1);
         Readout.Text=$"{time:F3}s    |    {chartSummary}";
+        var hovered=new Dictionary<Trace,double>();
         foreach(var trace in traces.Where(t=>!hidden.Contains(t)))
         {
             var v=trace.Values;
@@ -298,13 +299,15 @@ public partial class MainWindow
             int lo=0,hi=v.Length-1;
             while(lo<hi){int m=(lo+hi)/2;if(v[m].Time<time)lo=m+1;else hi=m;}
             if(lo>0&&Math.Abs(v[lo-1].Time-time)<Math.Abs(v[lo].Time-time))lo--;
+            hovered[trace]=v[lo].Score;
             trace.ScoreText.Text=$"{T("FrameIndex")} {lo+1} · {FrameClock(v[lo].Time)} · {plotted} {v[lo].Score:G6}";
 
             trace.Cursor.Visibility=Visibility.Visible;
             Move(trace.Cursor,X(v[lo].Time),Y(v[lo].Score));
         }
         var visible=traces.Where(t=>!hidden.Contains(t)).ToList();
-        Chart.ToolTip=string.Join("\n",visible.Select(t=>t.Label+"  "+t.ScoreText.Text));
+        var ranked=plotted=="VMAF"?visible.OrderByDescending(t=>hovered.GetValueOrDefault(t,double.NegativeInfinity)).ToList():visible;
+        Chart.ToolTip=string.Join("\n",ranked.Select(t=>t.Label+"  "+t.ScoreText.Text));
         if(visible.FirstOrDefault(t=>t.ScoreText.Text!="—") is {} first)Readout.Text=first.ScoreText.Text+"   |   "+chartSummary;
     }
 }

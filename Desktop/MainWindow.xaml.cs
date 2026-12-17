@@ -90,6 +90,7 @@ public partial class MainWindow : Window
         initializing=false;
         RefreshPlan();
         InitializeHistoryTools();
+        SetupHelp();
         SyncPlot();
         RefreshButtons();
     }

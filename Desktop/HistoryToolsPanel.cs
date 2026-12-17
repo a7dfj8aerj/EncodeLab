@@ -108,6 +108,7 @@ public partial class MainWindow
         if(button.TemplatedParent is not DataGridColumnHeader {Column:{} column} ||
             !Results.Columns.Contains(column) || (column.SortMemberPath is not ("Clip.Start" or "Profile.Encoder" or "Profile.Preset")&&!NumericFields.Contains(column.SortMemberPath)))return;
         string key=column.SortMemberPath;
+        if(button.TemplatedParent is DataGridColumnHeader header&&key.StartsWith("Scores."))header.ToolTip=T("MetricTip");
         filters[key]=button;
         button.Tag=key;
         button.Visibility=Visibility.Visible;

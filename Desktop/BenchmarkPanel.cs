@@ -53,7 +53,7 @@ public partial class MainWindow
     {
         displayedPlan=plan;displayedBuild=build;
         measuredLength=null;measuredFrames=null;medians=[];
-        benchmarkState="Warmup";
+        benchmarkState=plan.Warm?"Warmup":"Working";
         ValidationReport.Clear();
         benchmarkRows.Clear();
         BenchmarkTable.ItemsSource=benchmarkRows;
@@ -86,7 +86,7 @@ public partial class MainWindow
         BenchProfile.Text=p.Encoder+preset+quality+extra;
         var description=plan.Video is {} video
             ? $"{Path.GetFileName(video.Path)}   ·   {video.Width} × {video.Height}   ·   {video.Rate} fps   ·   {plan.Start}s + {plan.Length}s"
-            : $"{T("Pattern")}   ·   {plan.Resolution.Replace("x"," × ")}   ·   {plan.Fps} fps   ·   {plan.Length}s";
+            : $"{T("Scene"+plan.Pattern)}   ·   {plan.Resolution.Replace("x"," × ")}   ·   {plan.Fps} fps   ·   {plan.Length}s";
         BenchSourceLine.Text=description;
         BenchSourceLine.ToolTip=description+Environment.NewLine+displayedBuild;
         BenchProfile.ToolTip=BenchProfile.Text+Environment.NewLine+displayedBuild;
@@ -102,8 +102,8 @@ public partial class MainWindow
         if(displayedPlan==null)return "";
         var state=benchmarkState==""?"":T(benchmarkState);
         if(measuredFrames is not long frames)return state;
-        var count=string.Format(T("BenchCount"),benchmarkRows.Count,displayedPlan.Count-1);
-        return (state==""?"":state+"   ·   ")+count+$"   ·   {T("WarmDone")}   ·   {frames:N0} {T("FrameCount")}   ·   {measuredLength:F3} s";
+        var count=string.Format(T("BenchCount"),benchmarkRows.Count,displayedPlan.Timed);
+        return (state==""?"":state+"   ·   ")+count+$"   ·   {T(displayedPlan.Warm?"WarmDone":"ColdDone")}   ·   {frames:N0} {T("FrameCount")}   ·   {measuredLength:F3} s";
     }
     void AddBenchmarkRun(int number,bool detailed,BenchMeasurement reading)
     {

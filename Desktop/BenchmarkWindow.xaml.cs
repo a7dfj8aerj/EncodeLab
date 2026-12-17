@@ -1,4 +1,9 @@
 using System.Windows;
+using System.IO;
+using System.Windows.Controls;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
+using System.Windows.Threading;
 using EncodeLab.Core;
 namespace EncodeLab.Desktop;
 public partial class BenchmarkWindow : Window
@@ -12,13 +17,17 @@ public partial class BenchmarkWindow : Window
     string extra="";
     public BenchmarkPlan? Plan {get;private set;}
     public BenchmarkWindow(Window owner,Dictionary<string,Spec> specs,Source? video,Profile? active,int start,
-                           Func<string,string> translate,BenchmarkPlan? previous,Func<string,bool>? supported=null)
+                           Func<string,string> translate,BenchmarkPlan? previous,Func<string,bool>? supported=null,Tools? tools=null)
     {
         this.supported=supported??(_=>true);
         T=translate;this.specs=specs;this.video=video is {Hdr:false}?video:null;this.active=active;
         InitializeComponent();Owner=owner;
         foreach(System.Collections.DictionaryEntry kv in owner.Resources)
             if(kv.Value is string)Resources[kv.Key]=kv.Value;
+        previewTools=tools;
+        Scene.ItemsSource=Enumerable.Range(0,9).Select(i=>T("Scene"+i)).ToArray();
+        Scene.SelectedIndex=previous?.Pattern??0;
+        Warm.IsChecked=previous?.Warm??true;
         Input.Items.Add(T("Pattern"));
         if(this.video!=null)Input.Items.Add(T("OpenedVideo"));
         Input.SelectedIndex=previous?.Video!=null && previous.Video.Path==this.video?.Path?1:0;
@@ -75,7 +84,7 @@ public partial class BenchmarkWindow : Window
         if(!ready)return;
         Plan=null;RunButton.IsEnabled=false;
         bool file=Input.SelectedIndex==1;
-        RatePanel.Visibility=PatternPanel.Visibility=file?Visibility.Collapsed:Visibility.Visible;
+        PatternRow.Visibility=RatePanel.Visibility=PatternPanel.Visibility=file?Visibility.Collapsed:Visibility.Visible;
         StartPanel.Visibility=file?Visibility.Visible:Visibility.Collapsed;
         ExtraLabel.Text=extra;ExtraLabel.Visibility=string.IsNullOrWhiteSpace(extra)?Visibility.Collapsed:Visibility.Visible;
         SourceLabel.Text=file?$"{video!.Width} × {video.Height}  ·  {video.Rate} fps  ·  {video.Path}":T("PatternHint");
@@ -87,11 +96,45 @@ public partial class BenchmarkWindow : Window
         {Summary.Text=T("InvalidProfile");return;}
         try{
             var plan=new BenchmarkPlan(new(codec,speed,q,extra),length,(int)RepeatCount.SelectedItem,Mode.SelectedIndex==1,
-                (string)SizePicker.SelectedItem,(int)Rate.SelectedItem,file?video:null,start);
+                (string)SizePicker.SelectedItem,(int)Rate.SelectedItem,file?video:null,start,Warm.IsChecked==true,Scene.SelectedIndex);
             plan.Validate(specs[codec]);
-            Summary.Text=string.Format(T("BenchSummary"),plan.Count-1,plan.Count*length);
+            Summary.Text=string.Format(T(plan.Warm?"BenchSummary":"ColdSummary"),plan.Timed,plan.Count*length);
             RunButton.IsEnabled=true;Plan=plan;
         }catch(ArgumentException e){Summary.Text=T(e.Message);}
+    }
+    readonly Tools? previewTools;
+    void PreviewScene(object sender,RoutedEventArgs args)
+    {
+        if(previewTools==null||Scene.SelectedIndex<0)return;
+        var view=new ContentControl{Content=T("PreviewWait"),HorizontalContentAlignment=HorizontalAlignment.Center,VerticalContentAlignment=VerticalAlignment.Center};
+        var window=new Window{Owner=this,Title=Scene.Text+"  ·  "+T("PreviewHint"),Content=view,Width=680,Height=420,WindowStartupLocation=WindowStartupLocation.CenterOwner};
+        using var stop=new CancellationTokenSource();
+        var token=stop.Token;
+        var timer=new DispatcherTimer{Interval=TimeSpan.FromSeconds(1d/12)};
+        window.Closed+=(_,_)=>{timer.Stop();stop.Cancel();};
+        window.Loaded+=async (_,_)=>{
+            try{
+                var dir=Directory.CreateTempSubdirectory("EncodeLab-preview-");
+                try{
+                    var raw=Path.Combine(dir.FullName,"preview.raw");
+                    int duration=Scene.SelectedIndex==8?8:4;
+                    await Engine.Run(previewTools.FFmpeg,["-v","error","-nostdin","-f","lavfi","-i",BenchmarkPlan.Graph(Scene.SelectedIndex,"640x360",12,duration),"-frames:v",(12*duration).ToString(),"-pix_fmt","bgra","-threads","1","-f","rawvideo",raw],token);
+                    var bytes=await File.ReadAllBytesAsync(raw,token);
+                    token.ThrowIfCancellationRequested();
+                    const int stride=640*4,length=stride*360;
+                    if(bytes.Length!=length*12*duration)throw new InvalidDataException(T("TestFrames"));
+                    var bitmap=new WriteableBitmap(640,360,96,96,PixelFormats.Bgra32,null);
+                    view.Content=new Image{Source=bitmap};
+                    int offset=0;
+                    timer.Tick+=(_,_)=>{
+                        bitmap.WritePixels(new Int32Rect(0,0,640,360),bytes,stride,offset);
+                        offset=(offset+length)%bytes.Length;
+                    };
+                    timer.Start();
+                }finally{dir.Delete(true);}
+            }catch(Exception ex){if(!token.IsCancellationRequested)view.Content=new TextBlock{Text=ex.Message,TextWrapping=TextWrapping.Wrap};}
+        };
+        window.ShowDialog();
     }
     void Confirm(object sender,RoutedEventArgs args){if(Plan!=null)DialogResult=true;}
 }

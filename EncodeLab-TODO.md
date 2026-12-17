@@ -13,17 +13,23 @@ Checked items are implemented. Open items track planned work and verification.
 
 ## Next improvements
 
-- [ ] Add an **Enable warm-up** checkbox to Benchmark, checked by default. When unchecked, skip the preliminary run and include the first run in results. Update run count, total video duration, progress and report for both modes. Keep the requested number of timed repeats unchanged.
+- [ ] Verify previews, downloads and right-click plotting with a real history on Windows.
 
-- [ ] Show downloaded size, total size and transfer speed while downloading tools, for example 84 / 252 MiB · 12.4 MiB/s. Refresh at most a few times per second using the existing download byte counter.
+## 0.9.0 preview
 
-- [ ] Add a Help menu with First comparison, User guide, GitHub repository, Releases and Report an issue. Link to the guide for the installed release, with the bundled GUIDE.md available offline.
-- [ ] Show a small ⓘ button for the active tab only when space permits. Hide it before it crowds controls, wraps tab labels or adds a row. Keep F1 and Help → Current tab available at every width. Open a collapsible explanation with a practical example and a guide link without disturbing selections or running jobs.
-- [ ] Add short, keyboard-accessible explanations for quality controls, presets, VMAF Mean/P1/P5/Lowest, sample recommendations, audio modes and graph caching. Store in-app help in the external language files.
+- [x] Nine benchmark patterns and scaled previews.
+- [x] Publish release highlights from releases/v0.9.0.md. Add a corresponding file for each future version.
+- [x] Add an **Enable warm-up** checkbox to Benchmark, checked by default. When unchecked, skip the preliminary run and include the first run in results. Update run count, total video duration, progress and report for both modes. Keep the requested number of timed repeats unchanged.
 
-- [ ] Add **Plot selected in Quality graph** to the Sample history right-click menu. Right-clicking any selected row must preserve the full multi-selection. Open the Quality graph tab and immediately plot all selected samples using the existing plot settings and cache.
+- [x] Show downloaded size, total size and transfer speed while downloading tools, for example 84 / 252 MiB · 12.4 MiB/s. Refresh at most a few times per second using the existing download byte counter.
 
-- [ ] Sort visible samples in the Quality graph tooltip by VMAF at the hovered frame, highest first. Update as the pointer moves, put missing scores last and preserve sidebar order.
+- [x] Add a Help menu with First comparison, User guide, GitHub repository, Releases and Report an issue. Link to the guide for the installed release, with the bundled GUIDE.md available offline.
+- [x] Show a small ⓘ button for the active tab only when space permits. Hide it before it crowds controls, wraps tab labels or adds a row. Keep F1 and Help → Current tab available at every width. Open a collapsible explanation with a practical example and a guide link without disturbing selections or running jobs.
+- [x] Add short, keyboard-accessible explanations for quality controls, presets, VMAF Mean/P1/P5/Lowest, sample recommendations, audio modes and graph caching. Store in-app help in the external language files.
+
+- [x] Add **Plot selected in Quality graph** to the Sample history right-click menu. Right-clicking any selected row must preserve the full multi-selection. Open the Quality graph tab and immediately plot all selected samples using the existing plot settings and cache.
+
+- [x] Sort visible samples in the Quality graph tooltip by VMAF at the hovered frame, highest first. Update as the pointer moves, put missing scores last and preserve sidebar order.
 
 - [x] User confirmed Sample history CSV export works in v0.7.0.
 

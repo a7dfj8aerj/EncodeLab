@@ -11,6 +11,20 @@ if(args.Contains("--ranges")){await Ranges.Run(tool);return;}
 Console.WriteLine(string.Join(" ",tool.Encoders)+" / VMAF "+tool.Vmaf);
 var dir=Directory.CreateTempSubdirectory("EncodeLab-");
 try {
+    var cold=new BenchmarkPlan(new("libx264","fast",24),1,2,true,"640x360",25,Warm:false);
+    Check(cold.Count==4&&cold.Schedule(true).SequenceEqual(new[]{false,true,true,false}),"no warm-up comparison");
+    Check((cold with{CompareDetails=false}).Schedule(false).Count()==2,"no warm-up speed");
+    for(int kind=0;kind<9;kind++){
+        var fixture=await (cold with{Pattern=kind}).Prepare(tool,dir.FullName,ct);
+        var frames=await Run(tool.FFprobe,["-v","error","-count_frames","-show_entries","stream=nb_read_frames","-of","csv=p=0",fixture.Path],ct);
+        Check(frames.Trim()=="25"&&fixture.Width==640&&fixture.Height==360,"Pattern "+kind+" 25 frames");
+        File.Delete(fixture.Path);
+        int previewSeconds=kind==8?8:4;
+        var raw=Path.Combine(dir.FullName,"preview.raw");
+        await Run(tool.FFmpeg,["-v","error","-nostdin","-f","lavfi","-i",BenchmarkPlan.Graph(kind,"640x360",12,previewSeconds),"-frames:v",(12*previewSeconds).ToString(),"-pix_fmt","bgra","-threads","1","-f","rawvideo",raw],ct);
+        Check(new FileInfo(raw).Length==640*360*4*12*previewSeconds,"Pattern "+kind+" preview");
+        File.Delete(raw);
+    }
     var src=Path.Combine(dir.FullName,"Ders [çalışma] & 1.mkv");
     await Run(tool.FFmpeg,["-loglevel","error","-f","lavfi","-i","testsrc2=size=320x180:rate=25:duration=4",
         "-f","lavfi","-i","anullsrc=r=48000:cl=stereo","-t","4","-c:v","libx264","-c:a","flac",src],ct);

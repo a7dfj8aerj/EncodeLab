@@ -1,5 +1,5 @@
 <Window xmlns:local="clr-namespace:EncodeLab.Desktop" x:Class="EncodeLab.Desktop.MainWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
- xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="EncodeLab   ·   0.8.2" Icon="Assets/EncodeLab.ico"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="EncodeLab   ·   0.9.0" Icon="Assets/EncodeLab.ico"
  Width="1160" Height="890" MinWidth="960" MinHeight="650" WindowStartupLocation="CenterScreen"
  UseLayoutRounding="True" FontFamily="Segoe UI" FontSize="14" AllowDrop="True"
  PreviewDragOver="Dragging" Drop="Dropped" Closing="ClosingWindow" Loaded="OnLoaded">
@@ -114,7 +114,9 @@
  </Window.Resources>
  <DockPanel Background="{DynamicResource PageSurface}">
   <Border Background="{DynamicResource PanelSurface}" DockPanel.Dock="Top" Padding="20,12" BorderBrush="{DynamicResource PanelEdge}" BorderThickness="0,0,0,1">
-   <DockPanel x:Name="Toolbar">
+   <DockPanel>
+    <Button DockPanel.Dock="Right" Content="?" ToolTip="{DynamicResource HelpMenu}" Click="ShowHelpMenu" Width="30" Margin="5,0,0,0"/>
+    <DockPanel x:Name="Toolbar">
     <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
      <ComboBox x:Name="ThemePicker" Width="115" ToolTip="{DynamicResource Theme}" SelectionChanged="ChangeTheme">
       <ComboBoxItem Content="{DynamicResource SystemTheme}"/><ComboBoxItem Content="{DynamicResource Light}"/><ComboBoxItem Content="{DynamicResource Dark}"/>
@@ -130,8 +132,9 @@
       <Path Fill="#102C3A" Data="M0,0 L11,8 0,16 Z M13,0 H16 V16 H13 Z" HorizontalAlignment="Center" VerticalAlignment="Center"/>
      </Border>
      <TextBlock Text="EncodeLab" FontWeight="SemiBold" FontSize="21" Margin="10,0" VerticalAlignment="Center"/>
-     <TextBlock Text="0.8.2" Opacity=".65" VerticalAlignment="Center"/>
+     <TextBlock Text="0.9.0" Opacity=".65" VerticalAlignment="Center"/>
     </StackPanel>
+   </DockPanel>
    </DockPanel>
   </Border>
   <Border DockPanel.Dock="Bottom" Padding="20,10" BorderBrush="{DynamicResource PanelEdge}" BorderThickness="0,1,0,0">
@@ -153,6 +156,15 @@
     </DockPanel>
     <TextBlock x:Name="LiveLines" Visibility="Collapsed" FontSize="13" Margin="0,5,0,0" TextWrapping="Wrap" Typography.NumeralAlignment="Tabular"/>
    </StackPanel>
+  </Border>
+  <Border x:Name="HelpPane" DockPanel.Dock="Bottom" Visibility="Collapsed" Background="{DynamicResource PanelSurface}" Padding="20,8">
+   <DockPanel>
+    <Button DockPanel.Dock="Right" Content="×" Click="CloseHelp" Width="32" VerticalAlignment="Top"/>
+    <Button DockPanel.Dock="Right" Content="{DynamicResource OnlineGuide}" Click="TopicGuide" Margin="10,0" VerticalAlignment="Top"/>
+    <ScrollViewer MaxHeight="105" VerticalScrollBarVisibility="Auto">
+     <StackPanel><TextBlock x:Name="HelpTitle" FontWeight="SemiBold"/><TextBlock x:Name="HelpBody" TextWrapping="Wrap" Margin="2,4"/></StackPanel>
+    </ScrollViewer>
+   </DockPanel>
   </Border>
   <ScrollViewer x:Name="BodyScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" CanContentScroll="False">
    <Grid Height="{Binding ViewportHeight,ElementName=BodyScroll}">
@@ -198,7 +210,7 @@
        </StackPanel>
        <StackPanel x:Name="SpeedArea" Grid.Column="1" Margin="0,0,12,0">
         <TextBlock x:Name="SpeedLabel" Text="{DynamicResource Preset}" Style="{StaticResource Label}"/>
-        <ComboBox x:Name="Speed" SelectionChanged="SettingChanged"/>
+        <ComboBox x:Name="Speed" ToolTip="{DynamicResource PresetTip}" SelectionChanged="SettingChanged"/>
         <Button x:Name="SpeedMenu" Visibility="Collapsed" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Click="OpenSpeeds" MinHeight="33">
          <DockPanel><Path DockPanel.Dock="Right" Data="M0,0 L5,5 L10,0" Stroke="{Binding Foreground,ElementName=SpeedMenu}" StrokeThickness="1.4" VerticalAlignment="Center"/>
           <TextBlock x:Name="PresetName" VerticalAlignment="Center"/></DockPanel>
@@ -304,7 +316,7 @@
         <Button x:Name="SuggestButton" DockPanel.Dock="Left" Click="Recommend" Content="{DynamicResource Recommend}" ToolTip="{DynamicResource How}" Margin="8,0"/>
         <TextBlock x:Name="Summary" Foreground="{DynamicResource BodyInk}" ToolTip="{DynamicResource RunHelp}" FontSize="12" VerticalAlignment="Center" TextWrapping="Wrap" Margin="2,0,8,0"/>
        </DockPanel>
-       <DataGrid x:Name="Results" IsReadOnly="True" AutoGenerateColumns="False" SelectionMode="Extended" SelectionUnit="FullRow" ColumnHeaderStyle="{StaticResource SortHeader}" SelectionChanged="Selected" SizeChanged="GridChanged" Loaded="GridReady"
+       <DataGrid x:Name="Results" PreviewMouseRightButtonDown="HistoryMenu" IsReadOnly="True" AutoGenerateColumns="False" SelectionMode="Extended" SelectionUnit="FullRow" ColumnHeaderStyle="{StaticResource SortHeader}" SelectionChanged="Selected" SizeChanged="GridChanged" Loaded="GridReady"
         HeadersVisibility="Column" RowHeight="29" ColumnHeaderHeight="31" CanUserReorderColumns="False" CanUserResizeRows="False"
         GridLinesVisibility="None" CanUserAddRows="False" EnableRowVirtualization="True" CanUserResizeColumns="True" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto">
         <DataGrid.Columns>
@@ -407,7 +419,7 @@
        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,7">
         <CheckBox DockPanel.Dock="Right" VerticalAlignment="Center" Margin="10,0" x:Name="LegendSwitch" IsChecked="True" Content="{DynamicResource LegendSwitch}" Click="ToggleLegend"/>
         <Button DockPanel.Dock="Right" x:Name="PlotButton" Content="{DynamicResource MakePlot}" Style="{StaticResource Primary}" Click="MakePlot"/>
-        <ComboBox x:Name="PlotMode" Width="184" SelectionChanged="PlotOption"/>
+        <ComboBox x:Name="PlotMode" ToolTip="{DynamicResource CacheTip}" Width="184" SelectionChanged="PlotOption"/>
         <ComboBox x:Name="PlotMetric" Width="108" Margin="8,0" SelectionChanged="PlotOption"/>
         <StackPanel x:Name="FloorPanel" Orientation="Horizontal" Visibility="Collapsed">
          <TextBlock Foreground="{DynamicResource BodyInk}" Text="{DynamicResource Target}" VerticalAlignment="Center" Margin="4,0"/>
@@ -539,7 +551,7 @@
  <StackPanel x:Name="AudioPane" Margin="16">
   <TextBlock Text="{DynamicResource AudioIntro}" TextWrapping="Wrap"/>
   <ScrollViewer MaxHeight="105" VerticalScrollBarVisibility="Auto"><TextBlock x:Name="Tracks" Margin="0,9" TextWrapping="Wrap"/></ScrollViewer>
-  <ComboBox x:Name="AudioMode" Width="180" HorizontalAlignment="Left" SelectionChanged="AudioChanged">
+  <ComboBox x:Name="AudioMode" ToolTip="{DynamicResource AudioTip}" Width="180" HorizontalAlignment="Left" SelectionChanged="AudioChanged">
    <ComboBoxItem Content="{DynamicResource Original}"/><ComboBoxItem Content="{DynamicResource ConvertAudio}"/><ComboBoxItem Content="{DynamicResource Omit}"/>
   </ComboBox>
   <TextBlock Text="{DynamicResource AudioSettings}" Margin="0,16,0,4"/>
@@ -553,6 +565,7 @@
  </StackPanel>
 </TabItem>
 </TabControl>
+   <Button Grid.Row="1" x:Name="InfoButton" Visibility="Collapsed" HorizontalAlignment="Right" VerticalAlignment="Top" Width="32" Height="28" Margin="0,1,24,0" Content="ⓘ" ToolTip="{DynamicResource CurrentHelp}" Click="ToggleHelp"/>
    </Grid>
   </ScrollViewer>
  </DockPanel>
