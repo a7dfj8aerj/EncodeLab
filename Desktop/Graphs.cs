@@ -82,6 +82,10 @@ public partial class MainWindow
         if(anchors.Length==0)return;
         ResetCurve();
         plotted=(string)PlotMetric.SelectedItem;
+        if(anchors.Any(r=>r.HdrMetrics)){
+            if(anchors.Any(r=>!r.HdrMetrics)){Warning(T("OnlySame"));return;}
+            Warning(T("HdrReady"));
+        }
         if(BySize){SizePlot(anchors);return;}
         if(tools==null)return;
         if(plotted=="VMAF"&&!tools.Vmaf){Warning(T("NoVmaf"));return;}

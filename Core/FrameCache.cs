@@ -39,8 +39,10 @@ public static class FrameCache
         }finally{File.Delete(temp);}
     }
     public static async Task Capture(Tools tools,string source,string sample,Clip clip,string dir,CancellationToken token){
-        var raw=await Engine.Run(tools.FFprobe,["-v","error","-select_streams","V:0","-show_packets","-show_entries","packet=pts_time","-of","csv=p=0",sample],token).ConfigureAwait(false);
-        var times=raw.Split('\n',StringSplitOptions.RemoveEmptyEntries).Select(s=>double.Parse(s.Split(',')[0],CultureInfo.InvariantCulture)).Order().ToArray();
+        var stamps=new List<double>();
+        await Engine.Run(tools.FFprobe,["-v","error","-select_streams","V:0","-show_packets","-show_entries","packet=pts_time","-of","csv=p=0",sample],
+            token,progress:line=>{if(double.TryParse(line.Split(',')[0],NumberStyles.Float,CultureInfo.InvariantCulture,out var t))stamps.Add(t);}).ConfigureAwait(false);
+        var times=stamps.Order().ToArray();
         foreach(var metric in new[]{"SSIM","PSNR","VMAF"}){
             double[] values;
             if(metric=="VMAF"){

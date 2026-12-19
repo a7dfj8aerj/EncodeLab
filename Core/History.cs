@@ -4,7 +4,7 @@ using System.Text.Json.Serialization;
 namespace EncodeLab.Core;
 
 public record Entry(string RunId,DateTime When,string Source,string Build,Clip Clip,Profile Profile,
-                    string FileName,long Bytes,double Seconds,Quality? Scores,int Jobs,int PlannedClips=1,string? Scorer=null,string? RelativeSample=null,string? RelativeSource=null,string? BuildVersion=null,string? EncodeCommand=null)
+                    string FileName,long Bytes,double Seconds,Quality? Scores,int Jobs,int PlannedClips=1,string? Scorer=null,string? RelativeSample=null,string? RelativeSource=null,string? BuildVersion=null,string? EncodeCommand=null,bool Full=false,AudioPlan? Audio=null,bool HdrMetrics=false)
 {
     public double? Metric(string name)=>name switch {
         "VMAF P1"=>Scores?.P1,"VMAF P5"=>Scores?.P5,"SSIM"=>Scores?.Ssim,"PSNR"=>Scores?.Psnr,_=>Scores?.Vmaf};
@@ -12,8 +12,8 @@ public record Entry(string RunId,DateTime When,string Source,string Build,Clip C
     [JsonIgnore] public string Stamp=>When.ToString("yyyy-MM-dd HH:mm:ss");
     [JsonIgnore] public string SampleName=>Path.GetFileName(FileName);
     [JsonIgnore] public string FileLabel=>Path.GetFileName(Source);
-    [JsonIgnore] public string Interval=>$"{Clip.Start}s + {Clip.Length}s";
-    [JsonIgnore] public string Setting=>Spec.For(Profile.Encoder)?.Mode is {Length:>0} mode ? mode+" "+Profile.Crf : "—";
+    [JsonIgnore] public string Interval=>(HdrMetrics?"HDR · TM VMAF · ":"")+(Full?"Full · "+Clip.Length+"s":$"{Clip.Start}s + {Clip.Length}s");
+    [JsonIgnore] public string Setting=>Profile.VideoMode=="Copy"?"—":Spec.For(Profile.Encoder)?.Mode is {Length:>0} mode ? mode+" "+Profile.Crf : "—";
 }
 
 public static class History
@@ -28,6 +28,25 @@ public static class History
         string? Relative(string file)=>Path.IsPathFullyQualified(file)&&file.StartsWith(root+Path.DirectorySeparatorChar,StringComparison.OrdinalIgnoreCase)?Path.GetRelativePath(root,file):null;
         e=e with{RelativeSample=Relative(e.FileName),RelativeSource=Relative(e.Source)};
         File.AppendAllText(path,JsonSerializer.Serialize(e,Options)+Environment.NewLine);
+    }
+    public static void UpdateScore(string path,Entry row){
+        string temp=path+"."+Guid.NewGuid()+".tmp";
+        bool found=false;
+        IEnumerable<string> Replace(){
+            foreach(var line in File.ReadLines(path)){
+                Entry? item=null;
+                try{item=JsonSerializer.Deserialize<Entry>(line,Options);}catch(JsonException){}
+                if(item?.RunId==row.RunId && item.Full && item.When==row.When){
+                    found=true;
+                    yield return JsonSerializer.Serialize(item with{Scores=row.Scores,Scorer=row.Scorer},Options);
+                }else yield return line;
+            }
+        }
+        try{
+            File.WriteAllLines(temp,Replace());
+            if(!found)throw new IOException("LostHistory");
+            File.Move(temp,path,true);
+        }finally{File.Delete(temp);}
     }
     public static IEnumerable<Entry> Read(string path)
     {

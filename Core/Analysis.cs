@@ -14,6 +14,7 @@ public static class Analysis
             "PSNR"=>"psnr=shortest=1:stats_file=curve.txt",
             _=>throw new ArgumentException("NoVmaf")};
         string graph="[0:V:0]settb=1/25,setpts=N[a];[1:V:0]settb=1/25,setpts=N[b];[a][b]"+filter+"[result]";
+        if(r.HdrMetrics&&metric=="VMAF")graph=graph.Replace("setpts=N","setpts=N,"+HdrTags.Tone);
         var dir=Directory.CreateTempSubdirectory("EncodeLab-");
         try
         {

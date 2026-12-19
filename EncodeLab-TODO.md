@@ -4,6 +4,8 @@ Checked items are implemented. Open items track planned work and verification.
 
 ## Documentation
 
+- [x] Link the [FFmpeg.party SVT-AV1 guide](https://ffmpeg.party/guides/av1/) from GUIDE.md and the libsvtav1 encoder help. Label the settings as third-party recommendations.
+
 - [x] Keep the README focused on setup and the first comparison. Record version changes here and keep detailed instructions in the [user guide](GUIDE.md).
 
 ## Windows testing
@@ -11,9 +13,47 @@ Checked items are implemented. Open items track planned work and verification.
 - [x] User tested EncodeLab on a laptop running Windows 11 26H2.
 - [x] User tested EncodeLab on a desktop running Windows 10 22H2.
 
-## Next improvements
+## 1.0.0
 
-- [ ] Verify previews, downloads and right-click plotting with a real history on Windows.
+- [x] Fix silent batch test samples. Include the selected audio streams in each sample, copy the original audio by default and honor explicit exclusions. Verify audio sync for clips starting mid-video. Keep video-only size comparisons consistent.
+- [x] Add independent audio settings for every source track in full encode jobs. Allow copy (default), exclude or re-encode with individual codec, bitrate and channel settings. Save each job's track choices in the queue and verify them against the output.
+
+- [x] Extend AV1-style batch checkboxes in the Speed preset dropdown to H.265 (libx265), H.264 (libx264) and all other encoders with multiple presets. Update the Batch presets summary and test count automatically while keeping the single-encode preset independent.
+
+### HDR and Dolby Vision
+
+- [ ] Verify Profile 7 handling with real MEL and FEL media, investigate 8.1 RPU alignment and evaluate native HDR perceptual metrics.
+
+- [x] Detect Dolby Vision profile, level, layers, HDR10 compatibility and HDR10+ separately. Leave MEL/FEL classification unknown when unverified. Explain unsupported modes and missing metadata.
+- [x] First priority — add an HDR processing selector with original video stream copy and verified HDR10 base-layer encoding for compatible Profile 7 sources. Require explicit confirmation before discarding the enhancement layer and Dolby Vision metadata. Never silently fall back to HDR10.
+- [x] Verify output bit depth, primaries, transfer, matrix, range, mastering display, MaxCLL and MaxFALL against the source. Check that copied streams retain Dolby Vision and that HDR10 outputs have no stale Dolby Vision signaling.
+- [x] Document the Profile 7 to 8.1 investigation and enhancement layer loss in the guide.
+- [x] Offer explicit HDR-to-SDR tone mapping with appropriate SDR output tags.
+- [x] Add native HDR-domain PSNR and SSIM, separately labeled VMAF after identical tone mapping of both inputs, and document score limitations. Keep these results distinct from ordinary SDR measurements.
+
+- [x] Separate Auto select results from HDR compatibility warnings. Show the number of clips selected after scanning. Keep the encoding restriction visible separately and identify the exact failing HDR check, including detected dynamic metadata or missing color tags, without bypassing verification.
+
+- [x] Add a “Parallel jobs” selector to Queue for full encodes, separate from sample batch concurrency. Default to one job at a time. Start the next waiting job when a slot opens, show progress per active encode and save each successful result to history independently.
+
+- [x] Save each successfully completed queue encode in Sample history before removing it from the queue. Label it as a full encode and retain source and output paths, settings, size, completion time and elapsed time across restarts. Offer to calculate VMAF against the original without blocking the next job. Keep the entry if scoring is declined, cancelled or unavailable, and allow scoring later.
+- [x] Add Export graph data to Quality graph with CSV and JSON options. Export the visible series with sample identifiers, encoder settings and metric names. Include frame numbers, timestamps and scores for timelines, or size or bitrate and quality for comparison plots. Reuse existing graph data without reanalysis.
+- [x] User confirmed tool downloads display progress and transfer speed.
+- [x] Show estimated time remaining alongside download progress and speed. Use a rolling average and show a dash until a reliable estimate is available.
+
+- [x] Give “Add to queue” the same blue button style as “Run batch” (planned rename to “Test batch”), including hover, pressed and disabled states.
+
+- [x] Rename the “Run batch” button to “Test batch” without changing its behavior.
+
+- [x] Fix missing hover tooltips on the main window and Sample history screen. Check toolbar buttons, sample and batch actions, tabs, column filter icons, history actions and output controls. Explain what each action does and why disabled controls are unavailable. Use external language strings and verify mouse hover and keyboard focus in both themes.
+
+- [x] Show a small vendor logo at the right end of each hardware encoder row in the main and benchmark encoder dropdowns. Use Intel for QSV, NVIDIA for NVENC and AMD for AMF. Keep encoder names left-aligned and software encoder rows logo-free. Check visibility in both themes and at different DPI settings.
+
+- [x] Remove “About EncodeLab” from the ? (Help) menu. Keep the other help entries unchanged.
+
+- [x] Add **Save as text** to the MediaInfo CLI report window. Save the full displayed report as UTF-8 with the original formatting and suggest `VideoName.txt` in the Save As dialog.
+
+- [x] User confirmed right-click graph plotting works in Sample history.
+- [x] Benchmark patterns and previews tested on Windows. User confirmed they work.
 
 ## 0.9.0 preview
 
@@ -65,7 +105,8 @@ Checked items are implemented. Open items track planned work and verification.
 - [x] Hide the existing FFmpeg location column by default in Sample History. Add FFmpeg version and FFmpeg encode command columns, also hidden by default. Capture the version and exact command used for each sample at encode time. Show a dash when unavailable in older history. Expose all three in Columns, preserve saved visibility choices and restore hidden defaults on Reset all.
 
 - [x] User verified mixed-GPU filtering in v0.7.0 on both the laptop and desktop.
-- [ ] Verify the 0.7.0 controls on Windows, including disconnected shares, per-PC recovery, multi-track audio and frame-cache reuse after restart.
+- [ ] Verify the 0.7.0 controls on Windows, including disconnected shares, per-PC recovery and multi-track audio.
+- [x] User confirmed frame-cache reuse works after restarting EncodeLab.
 
 ## 0.7.0 preview
 
@@ -90,6 +131,8 @@ Checked items are implemented. Open items track planned work and verification.
 - [x] Save per-frame metric values and timing information during sample analysis. Reuse the data across plots and restarts. For older samples, offer a one-time analysis for missing data and save the result. Invalidate stale data when inputs or scoring settings change. Verify that zoom, pan, reset and toggling curves start no FFmpeg processes.
 
 ## Later
+
+- [ ] Expand Auto select with Quick (current 7-window limit), Balanced (30–60 windows, proposed default) and Deep (100–300 windows). Let users choose the clip count and show why each interval was selected. Use FFmpeg statistics to sample typical footage, high motion, fine detail, dark scenes, grain, low-motion dialogue candidates and rapid cuts. Avoid overlapping clips and reuse the same intervals across tests.
 
 - [ ] Clarify the intended **Match quality** workflow with a concrete example of the input, target and expected result before redesigning it.
 

@@ -3,6 +3,12 @@
 ## Help and shortcuts
 
 Press F1 for the current tab or focused setting. Close help with Escape. Use ? to read the offline guide or visit the installed release.
+See the [FFmpeg.party SVT-AV1 guide](https://ffmpeg.party/guides/av1/) for third-party recommendations on presets and quality. The ? menu also links to it. Download ETA appears after several speed measurements.
+
+Use **Export data** in Quality graph to save the displayed series as CSV or JSON. Hidden series and unchecked points are excluded. X uses the plotted time in seconds, MiB or kbps. Timeline frame numbering starts at one. Zooming preserves the full series for export.
+
+Hardware marks are from [Simple Icons 13.21.0](https://github.com/simple-icons/simple-icons/tree/13.21.0). Trademarks belong to their owners.
+
 
 ## Profiles and options
 
@@ -22,7 +28,7 @@ Review FFmpeg commands and errors. Remove private paths before sharing reports.
 
 ## Audio
 
-Copy original preserves tracks. Encode uses one setting for all tracks. No audio omits them. Sample tests are video-only.
+Select a track, choose Copy original, Encode or No audio, then select the next track. Each track starts in copy mode when opening a source. Settings apply to Test current, Test batch and full encodes. Copy can retain a fraction of an audio packet at a cut. Choose Encode for finer boundaries.
 
 ## New in 0.8.2
 
@@ -39,7 +45,7 @@ Details starts enabled. Benchmark uses the same hardware checks as the main enco
 
 ## New in 0.7.0
 
-- **Audio** applies to full encodes. Copy original keeps all audio streams without recompression. Encode uses one set of options for all tracks. Automatic lets FFmpeg choose settings. No audio removes every audio track. Queue entries retain their settings.
+- **Audio** stores separate codec, bitrate, quality, sample rate and channel choices per track. Queued jobs retain a snapshot. Benchmark and Match quality experiments remain video-only.
 - **Supported only** filters the video dropdown using a short hardware encode. Encoder details shows results. Use Rescan after hardware changes, or Check GPU presets for individual modes.
 - **Import list** accepts EncodeLab JSONL, CSV and tab-separated TXT. Exported text contains rounded scores and less metadata than JSONL. Use the Clip column filter to isolate intervals.
 - When moving between computers, select a local or trusted shared FFmpeg build. To reconnect files, select a history row, choose Relink folder, select the old parent and browse to its replacement. The mapping applies to its subfolders on this PC. Avoid simultaneous edits to shared history.
@@ -49,7 +55,7 @@ Details starts enabled. Benchmark uses the same hardware checks as the main enco
 
 1. Select your trusted ffmpeg.exe. Place ffprobe.exe beside it. Both are external tools. FFmpeg builds with libvmaf enable VMAF, and SSIM and PSNR are available with the corresponding filters. Open a progressive SDR video and review the proposed sample timestamps.
 2. Select **libsvtav1** and open **Speed preset**. Choose the active preset in the left column with the round buttons. Check multiple batch presets on the right without closing the menu. Select **Done**. For example, choose 4 as active, check 3, 4 and 5, and enter 24, 27 and 30 in the batch quality field. This creates nine encodes per clip. If a build explicitly maps SVT presets 12 or 13 to another speed, EncodeLab hides those aliases during discovery.
-3. **Test current** uses the active preset and top quality field on all listed clips. **Run batch** uses the checked presets and the lower quality list. **Start encode** applies the active settings to the entire source. Other encoders retain comma-separated batch presets. FFV1 and ProRes hide settings that do not apply.
+3. **Test current** uses the active preset and top quality field on all listed clips. **Test batch** uses the checked presets and the lower quality list. **Start encode** applies the active settings to the entire source. All encoders with multiple presets use the same checkboxes. FFV1 and ProRes hide settings that do not apply.
 4. Choose one job for comparable timings. Up to four concurrent jobs can share the machine. Limit each batch to 120 clip encodes. Samples are kept in a new directory beside the output. A custom output name stays fixed until you click **Auto name** or change sources.
 5. Select a history row, choose the metric and enter a minimum in the metric's original units, such as 95 for VMAF. **Recommend** selects the weakest clip of the smallest complete setting that meets the minimum on every clip of that run. Ties favor faster encodes. Click **Apply selected** to copy the settings. Check the source and active FFmpeg build before encoding.
 
@@ -89,7 +95,7 @@ Warm-up defaults to enabled. Disable it to include the first run. The requested 
 Open a video, then click **Open in MediaInfo**. Both the GUI and the command-line edition can be named MediaInfo.exe. Select your trusted executable once. You can reuse the path saved by version 0.5.0.
 
 - The GUI edition opens its own viewer.
-- With the command-line edition, EncodeLab displays a separate report window. Read, select or copy the report after MediaInfo finishes. Closing a pending report cancels the request.
+- With the command-line edition, EncodeLab displays a separate report window. Choose **Save as text** to save the report in UTF-8 as VideoName.txt. Closing a pending report cancels the request.
 - To switch editions, right-click **Open in MediaInfo** and choose **Select MediaInfo.exe**. Shift+click also opens the file picker. Cancelling keeps the previous choice.
 
 ## Comparing samples
@@ -118,7 +124,9 @@ The options field takes semicolon-separated key=value pairs. Examples include `g
 
 ### Queue
 
-Use **Add to queue** after setting up each full video. Open another source to add another job. Reorder jobs with the arrow buttons. **Start queue** runs the list sequentially using the saved FFmpeg paths. Completed jobs leave the queue. A changed source, existing output or failed encode stops the queue. Correct or remove the blocked job before restarting. Cancellation discards the current partial output and leaves unfinished jobs pending. Queue and profiles persist in Settings/workspace.json. Only load trusted settings and executable paths.
+Choose **Add to queue** for each unique output. **Parallel jobs** defaults to one. Up to four jobs run with separate progress lines. A failure stops new starts. Cancel removes partial files and retains unfinished jobs. Only load trusted settings and FFmpeg paths.
+
+Successful full encodes appear in Sample history with total file size. Measurement is optional after the queue drains. To measure later, select FFmpeg and right-click a full encode. Keep the original and output in place. Full-length analysis can take significant time and disk space.
 
 ### Match quality
 
@@ -133,14 +141,20 @@ In **Sample history**, select the rows to compare. Open **Quality graph**, choos
 
 - **Quality over time** overlays VMAF, SSIM or PSNR for selected samples. Move the pointer across the plot to see each score in the legend. Matching clips use source timestamps. Different sources or intervals trigger a warning and use time relative to each clip start. New samples save frame scores and times beside each MKV in .el-*.dat files. Keep these files with the sample. If the chosen curve is missing or stale, confirm a one-time measurement. Zoom around the pointer with the wheel, drag or use the slider to pan, and use Reset view to return to the full range. Toggle samples in the legend without rescoring.
 - **Quality vs Size** uses stored results. Select one row to include all filtered results for that source path, start and duration. Select several rows from the same clip to compare just those rows. Each curve groups matching encoder, preset, options and builds. Hover over a point to inspect its setting, score, size and encoding time. Missing and nonfinite scores are omitted.
-- **Quality vs Bitrate** uses the same results with estimated kilobits per second calculated from sample bytes and clip duration. Sample size includes MKV overhead.
+- **Quality vs Bitrate** uses the same results with estimated kilobits per second calculated from sample bytes and clip duration. New Test batch and Test current results count video payload bytes. Older history retains the original container sizes.
 - The gold ring marks the smallest sample meeting the chosen floor on this clip. **Recommend** checks every planned clip by default. A gold diamond estimates where increasing file size gives diminishing quality gains. This requires at least four distinct quality settings with increasing size and quality and a clear bend. Try CRF 21, 24, 27, 30 and 33 on a single preset. A straight or sparse curve can have no marker.
 
 ### HDR
 
 The supported path is 10-bit 4:2:0 BT.2020 non-constant-luminance PQ or HLG through **libx265**. Leave advanced options empty. Source and temporary output undergo stream checks and an initial 24-packet frame inspection. EncodeLab checks transfer, primaries, matrix, range, pixel format, dimensions and detected mastering display and content light values before renaming the output. If those checks fail, the temporary output is discarded. Hover over the source name to see the tags.
 
-This check samples the beginning of the stream. It cannot verify every frame or infer missing or incorrect tags. Detected Dolby Vision, HDR10+ and other dynamic HDR are blocked. Do not use this build for dynamic HDR, HDR tone mapping or HDR quality scoring. Keep original media.
+The inspection covers initial packets only. Keep the source. Hover over quality metrics for detected Dolby Vision profile, level, compatibility ID, base layer, enhancement layer and RPU flags. The presence of an enhancement layer alone cannot distinguish MEL from FEL.
+
+- **Copy video** remuxes the full video without re-encoding. The initial metadata must agree with the source.
+- **HDR10 base layer** is experimental. It requires verified HEVC Profile 7 with compatibility ID 6, base layer, enhancement layer, RPU, mastering data and limited-range BT.2020 PQ. The native HEVC decoder supplies the base picture. Confirm loss of Dolby Vision and the enhancement layer before processing. A separate enhancement video stream is outside this workflow.
+- **HDR to SDR** uses zscale and Mobius tone mapping to limited-range BT.709 for supported static HDR sources. Cross-domain scoring is disabled.
+- For supported HDR comparisons, SSIM and PSNR use native code values. **TM VMAF** uses identical tone mapping on both inputs and requires libvmaf, zscale and tonemap. This measures an SDR rendering. No native HDR perceptual score is claimed.
+- Profile 7 to 8.1 remains research. [dovi_tool mode 2](https://github.com/quietvoid/dovi_tool) converts RPU metadata and removes FEL mapping. A future workflow must verify one RPU per output frame, identical picture order and output signaling. It cannot restore discarded FEL detail.
 
 ### Diagnostics
 

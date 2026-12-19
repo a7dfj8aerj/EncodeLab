@@ -14,9 +14,12 @@ public partial class MainWindow
     readonly ObservableCollection<Preset> saved=new();
     static string StatePath=>Path.Combine(Root,"Settings","workspace.json");
     Dictionary<string,Dictionary<string,OptionDef>> definitions=new();
-    bool Av1Mode=>Codec.SelectedItem is string name && (name is "libsvtav1" or "librav1e" or "libaom-av1" || name.StartsWith("av1_"));
-    bool CanEncode()=>source!=null && (!source.Hdr ||
-        source.HdrReady && Codec.SelectedItem as string=="libx265" && string.IsNullOrWhiteSpace(Extra.Text));
+    bool MultiPreset=>spec?.Speeds.Length>1;
+    string VideoMode=>source?.Hdr==true?HdrChoice.SelectedIndex switch{1=>"Copy",2=>"Base",3=>"SDR",_=>"Auto"}:"Auto";
+    bool CanEncode()=>source!=null && (!source.Hdr || VideoMode=="Copy" ||
+        (VideoMode=="Base"?HdrTags.CanExtract(source):source.HdrReady) && Codec.SelectedItem as string=="libx265" && string.IsNullOrWhiteSpace(Extra.Text));
+    bool ConfirmLoss(string mode)=>mode is not ("Base" or "SDR") ||
+        MessageBox.Show(this,T(mode=="Base"?"LoseDv":"LoseHdr"),Title,MessageBoxButton.YesNo,MessageBoxImage.Warning,MessageBoxResult.No)==MessageBoxResult.Yes;
 
     void ConfigureOptions(string name)
     {
@@ -24,8 +27,8 @@ public partial class MainWindow
         var show=Visibility.Visible;var hide=Visibility.Collapsed;
         SpeedArea.Visibility=TestArea.Visibility=spec.Speeds.Length>1?show:hide;
         ValuesArea.Visibility=QualityArea.Visibility=spec.Mode==""?hide:show;
-        Speed.Visibility=TestSpeeds.Visibility=Av1Mode?hide:show;
-        SpeedMenu.Visibility=SpeedSummary.Visibility=Av1Mode?show:hide;
+        Speed.Visibility=TestSpeeds.Visibility=MultiPreset?hide:show;
+        SpeedMenu.Visibility=SpeedSummary.Visibility=MultiPreset?show:hide;
         HelpText.Text=string.Join(Environment.NewLine,definitions[name].Values.Where(o=>Advanced.Custom(o.Name)).Select(o=>
             o.Name+"   "+o.Help+(o.Choices.Length>0&&o.Name!="pix_fmt"?"   ["+string.Join(", ",o.Choices)+"]":"")));
     }
@@ -93,6 +96,7 @@ public partial class MainWindow
     void SaveProfile(object sender,RoutedEventArgs e)=>Edit(()=>{
         string name=ProfileName.Text.Trim();
         if(name.Length==0)throw new ArgumentException("NameTip");
+        if(VideoMode=="Copy")throw new ArgumentException("FullOnly");
         var p=Profiles(false).Single();
         Profiles(true);
         var item=new Preset(name,p,TestSpeeds.Text,TestValues.Text);
@@ -126,6 +130,7 @@ public partial class MainWindow
 
     void Enqueue(object sender,RoutedEventArgs e)=>Edit(()=>{
         if(source==null||tools==null)throw new ArgumentException("NoSource");
+        if(!ConfirmLoss(VideoMode))return;
         var item=QueueItem.Create(source.Path,Output.Text.Trim(),tools.FFmpeg,Profiles(false).Single(),queue) with {Audio=ReadAudio()};
         queue.Add(item);QueueList.SelectedItem=item;Persist();Tabs.SelectedItem=QueueTab;Status.Text=T("Added");
     });
@@ -145,11 +150,16 @@ public partial class MainWindow
         await Work("Working",async token=>{
             var log=new Progress<string>(Log);
             BeginRun(queue.Count,true);
-            int index=0;
+            if(tools==null)throw new InvalidDataException("Missing");
+            var pending=queue.ToArray();
+            int slots=Math.Min(pending.Length,QueueJobs.SelectedIndex+1);
+            int next=0;
+            Exception? failure=null;
+            var completed=new List<Entry>();
             var builds=new Dictionary<string,Tools>();
-            while(queue.Count>0){
-                token.ThrowIfCancellationRequested();
-                var item=queue[0];QueueList.SelectedItem=item;QueueList.ScrollIntoView(item);item.Check();
+            async Task RunOne(int index){
+                var item=pending[index];
+                item.Check();
                 if(!File.Exists(item.Build)||!Path.GetFileName(item.Build).Equals("ffmpeg.exe",StringComparison.OrdinalIgnoreCase)||
                    !Path.IsPathFullyQualified(item.Target)||!item.Target.EndsWith(".mkv",StringComparison.OrdinalIgnoreCase))
                     throw new InvalidDataException("BuildError");
@@ -158,21 +168,38 @@ public partial class MainWindow
                     builds[item.Build]=pair;
                 }
                 var p=item.Settings;
-                if(!pair.Encoders.Contains(p.Encoder))throw new InvalidDataException("BuildError");
-                string help=await Run(pair.FFmpeg,["-hide_banner","-h","encoder="+p.Encoder],token);
-                var limits=Spec.For(p.Encoder,help)??throw new InvalidDataException("BuildError");
-                Plan.Matrix(p.Encoder,limits,p.Preset,p.Crf.ToString());
-                Advanced.Parse(p.Extra,Advanced.Read(help));
+                if(p.VideoMode!="Copy"){
+                    if(!pair.Encoders.Contains(p.Encoder))throw new InvalidDataException("BuildError");
+                    string help=await Run(pair.FFmpeg,["-hide_banner","-h","encoder="+p.Encoder],token);
+                    var limits=Spec.For(p.Encoder,help)??throw new InvalidDataException("BuildError");
+                    Plan.Matrix(p.Encoder,limits,p.Preset,p.Crf.ToString());
+                    Advanced.Parse(p.Extra,Advanced.Read(help));
+                }
                 var input=await HdrTags.Probe(pair,item.SourcePath,token,log);
-                await Spec.CheckHardware(pair,p,token,log);
-                Bar.IsIndeterminate=input.Seconds<=0;
-                var job=Track(index++,input,p,null);
+                if(p.VideoMode!="Copy")await Spec.CheckHardware(pair,p,token,log);
+                Bar.IsIndeterminate=false;
+                var job=Track(index,input,p,null);
+                job.Target=item.Target;
                 try{
-                    await Encode(pair,input,p,null,item.Target,token,log,job.Feed,item.Audio);
+                    string? command=null;
+                    await Encode(pair,input,p,null,item.Target,token,log,job.Feed,item.Audio,value=>command=value);
+                    completed.Add(RecordFull(input,pair,p,item.Target,job,slots,item.Audio,command));
                     job.Complete=true;Log(T("Finished")+"  "+item.Target);
-                    queue.RemoveAt(0);Persist();
+                    queue.Remove(item);Persist();
                 }finally{Retire(job,job.Complete);}
             }
+            // All queue mutations resume on the dispatcher. A failed job stops new starts.
+            async Task Worker(){
+                while(next<pending.Length && failure==null){
+                    token.ThrowIfCancellationRequested();
+                    try{await RunOne(next++);}
+                    catch(Exception error){failure=error;Log(error.Message);}
+                }
+            }
+            await Task.WhenAll(Enumerable.Range(0,slots).Select(_=>Worker()));
+            token.ThrowIfCancellationRequested();
+            if(failure!=null)throw failure;
+            await OfferScores(completed,token);
         });
     }
 }

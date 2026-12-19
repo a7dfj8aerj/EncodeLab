@@ -89,11 +89,12 @@ public static class Plan
 {
     public static string Filename(string source,Profile p,Clip? c=null)
     {
+        if(p.VideoMode=="Copy")return Path.GetFileNameWithoutExtension(source)+"_copy.mkv";
         var spec=Spec.For(p.Encoder)??throw new InvalidDataException("InvalidProfile");
         string speed=p.Preset=="—"?"":p.Encoder=="prores_ks"?"_profile"+p.Preset:"_preset"+p.Preset;
         string quality=spec.Mode==""?"":"_"+spec.Mode.ToLowerInvariant()+p.Crf;
         string sample=c==null?"":$"_sample_{c.Start}s_{c.Length}s";
-        return $"{Path.GetFileNameWithoutExtension(source)}_{p.Encoder}{speed}{quality}{sample}.mkv";
+        return $"{Path.GetFileNameWithoutExtension(source)}_{p.Encoder}{speed}{quality}{(p.VideoMode=="Auto"?"":"_"+p.VideoMode)}{sample}.mkv";
     }
 
     public static string[] Values(string text)=>text.Split([',',' ',';'],StringSplitOptions.TrimEntries|StringSplitOptions.RemoveEmptyEntries).Distinct().ToArray();

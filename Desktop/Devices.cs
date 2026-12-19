@@ -19,7 +19,29 @@ public partial class MainWindow
         AudioQuality.IsEnabled=HasQuality=AudioBits.SelectedIndex==0 && codec is "libmp3lame" or "libvorbis" or "aac";
     }
     bool HasQuality,HasBits;
-    AudioPlan ReadAudio()
+    readonly Dictionary<int,AudioPlan> trackPlans=new();
+    int editingTrack=-1;
+    void ResetTracks(Source input){
+        editingTrack=-1;
+        trackPlans.Clear();
+        AudioTrack.ItemsSource=Enumerable.Range(0,input.Audio).Select(i=>$"#{i+1}  {input.AudioTracks?.ElementAtOrDefault(i)}").ToArray();
+        AudioTrack.SelectedIndex=input.Audio>0?0:-1;
+        AudioPane.IsEnabled=input.Audio>0;
+    }
+    void ChangeTrack(object sender,SelectionChangedEventArgs e){
+        if(editingTrack>=0)trackPlans[editingTrack]=CurrentAudio();
+        editingTrack=AudioTrack.SelectedIndex;
+        var a=trackPlans.GetValueOrDefault(editingTrack)??new();
+        AudioMode.SelectedIndex=a.Codec switch{"none"=>2,"copy"=>0,_=>1};
+        AudioCodec.SelectedIndex=Math.Max(0,AudioCodec.Items.IndexOf(AudioMode.SelectedIndex==1?a.Codec:"aac"));
+        void Set(ComboBox box,int value)=>box.SelectedIndex=Math.Max(0,box.Items.IndexOf(value));
+        Set(AudioBits,a.Kbps);Set(AudioChannels,a.Channels);Set(AudioQuality,a.Quality);Set(AudioRate,a.Rate);
+    }
+    AudioPlan ReadAudio(){
+        if(editingTrack>=0)trackPlans[editingTrack]=CurrentAudio();
+        return new(){Tracks=Enumerable.Range(0,source!.Audio).Select(i=>trackPlans.GetValueOrDefault(i)??new AudioPlan()).ToArray()};
+    }
+    AudioPlan CurrentAudio()
     {
         int Value(ComboBox c,int fallback=0)=>c.SelectedItem is int n?n:fallback;
         return AudioMode.SelectedIndex switch{

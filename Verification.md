@@ -1,3 +1,7 @@
+# EncodeLab 1.0.0 verification
+
+The Windows desktop project cross-compiled in Release configuration with the .NET 10 SDK on Linux. The FFmpeg integration suite reported 197 passing checks with FFmpeg N-130314-g0fdbea2f63 and libvmaf. It covered generated media with multiple audio streams, mid-clip trimming, video payload sizes, history updates, HDR metadata checks, stream copy, SDR tone mapping, PQ and HLG metrics. Profile 7 eligibility used simulated metadata only. Test real Dolby Vision material and monitor concurrent hardware encodes before relying on them for archival work.
+
 # EncodeLab 0.6.0 verification
 
 The Windows x64 app cross-compiled on Linux with warnings treated as errors. Linux software checks passed with FFmpeg 7.1.6 (150 checks) and FFmpeg 7.0.2 static with libvmaf (139 checks). Counts include repeated tests. New cases cover single and multiple intervals, ties, incomplete candidates, preset expansion, the candidate limit, numeric bounds, color direction and CSV quoting.

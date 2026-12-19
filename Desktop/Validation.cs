@@ -176,6 +176,14 @@ public partial class MainWindow
             PickSpeeds.IsOpen=false;
             Codec.SelectedIndex=1;
             if(QualityArea.Visibility!=Visibility.Collapsed)throw new Exception("Lossless controls");
+            specs["libx265"]=Spec.For("libx265")!;
+            definitions["libx265"]=new();
+            Codec.ItemsSource=specs.Keys.ToArray();Codec.SelectedItem="libx265";
+            OpenSpeeds(this,new RoutedEventArgs());
+            if(SpeedList.Children.Count!=spec!.Speeds.Length||TestSpeeds.Visibility!=Visibility.Collapsed)
+                throw new Exception("H.265 preset controls");
+            PickSpeeds.IsOpen=false;
+            Codec.SelectedIndex=0;
             var bench=new BenchmarkWindow(this,specs,null,null,0,T,null);
             if(bench.Plan?.Profile.Encoder!="libsvtav1")throw new Exception("Benchmark encoder setup");
             bench.Close();

@@ -165,16 +165,31 @@ public partial class MainWindow : Window
         if(source is not {} s) return;
         FileName.Text=Path.GetFileName(s.Path);
         FileName.ToolTip=s.Path+(s.Hdr?Environment.NewLine+s.Tags:"");
+        if(s.Hdr && s.Tags is {} t){
+            string mode=VideoMode;
+            string kind=t.DvProfile!=null?$"Dolby Vision P{t.DvProfile} L{t.Level} · BL {t.Base} EL {t.Enhancement} RPU {t.Rpu} · compatibility {t.Compatibility}":"";
+            if(t.Plus)kind+=" HDR10+";
+            bool valid=s.HdrReady||HdrTags.CanExtract(s);
+            string notes=mode=="SDR"?T("MapSdr"):mode=="Copy"?T("FullOnly"):valid?T("HdrReady"):T("HdrBlocked");
+            Capabilities.Text=(kind+" "+notes).Trim();
+            Capabilities.ToolTip=$"{s.PixelFormat} · {s.Transfer} · {t.Primaries} · {t.Matrix} · {t.Range}\n{t}\n"+T("HdrHint");
+        }else Capabilities.ToolTip=null;
         RenderMetadata();
     }
     void RefreshButtons()
     {
         bool idle=current==null;
-        AudioPane.IsEnabled=Toolbar.IsEnabled=idle;
+        AudioPane.IsEnabled=idle && source?.Audio>0; Toolbar.IsEnabled=HdrChoice.IsEnabled=idle;
         Options.IsEnabled=idle && spec!=null && source!=null;
         StartButton.IsEnabled=Options.IsEnabled && CanEncode();
         ProfilesPane.IsEnabled=QueuePane.IsEnabled=MatchPane.IsEnabled=TestPane.IsEnabled=idle;
         bool one=Results.SelectedItems.Count==1;
+        foreach(var (control,key) in new (Button,string)[]{(StartButton,"HelpFull"),(SingleButton,"SingleTip"),(BatchButton,"BatchTip"),(AddQueueTop,"HelpEnqueue"),(MediaInfo,"ChangeMediaHint"),(CompareButton,"CompareTip"),(ApplyButton,"HelpApply"),(SuggestButton,"How"),(RevealButton,"HelpReveal"),(PlotButton,"HelpMakePlot")}){
+            bool history=control==CompareButton||control==ApplyButton||control==SuggestButton||control==RevealButton||control==PlotButton;
+            string why=!idle?T("Working"):history?(Results.SelectedItems.Count==0?T("SelectRow"):""):
+                source==null?T("NoSource"):source.Hdr&&!CanEncode()?T("Hdr"):"";
+            control.ToolTip=T(key)+(why.Length>0?"\n"+why:"");
+        }
         MediaInfo.IsEnabled=idle && source!=null;
         ExportButton.IsEnabled=idle && Results.Items.Count>0;
         PlotButton.IsEnabled=idle && (PlotMode.SelectedIndex>0||tools!=null) && Results.SelectedItems.Count>0;
@@ -299,7 +314,12 @@ public partial class MainWindow : Window
     Task LoadSource(string path)=>Work("Reading",async token=>{
         if(tools==null)throw new InvalidOperationException("Missing");
         var next=await HdrTags.Probe(tools,path,token,new Progress<string>(Log));
-        source=next; Tracks.Text=next.Audio+" "+T("AudioTab")+"\n"+string.Join("\n",next.AudioTracks??[]);
+        source=next; ResetTracks(next);
+        HdrChoice.Visibility=next.Hdr?Visibility.Visible:Visibility.Collapsed;
+        HdrChoice.SelectedIndex=0;
+        ((ComboBoxItem)HdrChoice.Items[2]).IsEnabled=HdrTags.CanExtract(next);
+        ((ComboBoxItem)HdrChoice.Items[3]).IsEnabled=next.HdrReady; Tracks.Text=next.Audio+" "+T("AudioTab")+"\n"+string.Join("\n",next.AudioTracks??[]);
+        Codec.IsEnabled=true;
         if(next.Hdr && specs.ContainsKey("libx265")){ Codec.SelectedItem="libx265"; Extra.Clear(); }
         if(next.Hdr)Log(next.Transfer+" "+next.Tags);
         manualName=false;
@@ -324,7 +344,12 @@ public partial class MainWindow : Window
         try { SetSuggestion(await Sampling.Suggest(tools!,source!,token)); }
         catch(Exception e) when(e is not OperationCanceledException){Log(e.Message);SetSuggestion(Sampling.Fallback(source!.Seconds));}
     }
-    async void Rescan(object sender,RoutedEventArgs e)=>await Work("Scanning",Scan);
+    async void Rescan(object sender,RoutedEventArgs e){
+        if(current!=null||source==null)return;
+        bool selected=false;
+        await Work("Scanning",async token=>{await Scan(token);selected=reason!="NoDuration"&&!token.IsCancellationRequested;});
+        if(selected)Status.Text=T("SelectedClips")+" "+Plan.Values(Offset.Text).Length;
+    }
     void Browse(object sender,RoutedEventArgs e)
     {
         var box=new SaveFileDialog {Filter="Matroska|*.mkv",FileName=Path.GetFileName(Output.Text),
@@ -336,6 +361,7 @@ public partial class MainWindow : Window
     {
         if(Results.SelectedItem is not Entry r || !specs.TryGetValue(r.Profile.Encoder,out var selected) ||
             !selected.Speeds.Contains(r.Profile.Preset)){Status.Text=T("BuildError");return;}
+        if(source?.Hdr==true)HdrChoice.SelectedIndex=r.Profile.VideoMode switch{"Base" when HdrTags.CanExtract(source)=>2,"SDR" when source.HdrReady=>3,_=>0};
         Codec.SelectedItem=r.Profile.Encoder;Speed.SelectedItem=r.Profile.Preset;
         Crf.Text=selected.Mode==""?"":r.Profile.Crf.ToString();
         Extra.Text=r.Profile.Extra??"";

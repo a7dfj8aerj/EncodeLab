@@ -13,7 +13,7 @@ public record Source(string Path, double Seconds, string Codec, int Width, int H
     public bool HdrReady=>Verified && (Transfer is "smpte2084" or "arib-std-b67") && PixelFormat=="yuv420p10le" && Tags?.Supported==true;
     public bool CanMeasure => !Hdr && PixelFormat is "yuv420p" or "yuv420p10le";
 }
-public record Profile(string Encoder, string Preset, int Crf,string Extra="");
+public record Profile(string Encoder, string Preset, int Crf,string Extra="",string VideoMode="Auto");
 public record Clip(int Start, int Length);
 public record Quality(double? Vmaf, double Ssim, double Psnr,double? P1=null,double? P5=null);
 public record Tools(string FFmpeg, string FFprobe, string[] Encoders, bool Vmaf){ public string? Version {get;init;} public string[] AudioEncoders {get;init;}=[]; }
@@ -49,14 +49,29 @@ public static class Engine
         List<string> args = ["-hide_banner","-nostdin","-n","-loglevel","warning","-progress","pipe:1","-nostats"];
         if(clip!=null) args.AddRange(["-ss",clip.Start.ToString(Inv)]);
         args.AddRange(["-i",input.Path,"-map","0:V:0"]);
-        if(clip!=null) args.AddRange(["-t",clip.Length.ToString(Inv),"-map_chapters","-1"]);
+        if(audio?.Tracks is {} tracks && tracks.Length!=input.Audio)throw new InvalidDataException("SourceChanged");
+        if(clip!=null) {
+            args.AddRange(["-t",clip.Length.ToString(Inv),"-map_chapters","-1"]);
+            if(audio!=null)args.AddRange(["-ss","0",..audio.Arguments()]);
+        }
         else args.AddRange(["-map","0:s?","-map","0:t?",..(audio??new AudioPlan()).Arguments(),"-c:s","copy","-c:t","copy","-map_chapters","0"]);
+        if(profile.VideoMode=="Copy"){
+            if(!input.Hdr||clip!=null)throw new InvalidDataException("Hdr");
+            return [..args,"-c:v","copy","-f","matroska",output];
+        }
+        if(profile.VideoMode=="Base")args.InsertRange(args.IndexOf("-i"),["-c:v","hevc"]);
         args.AddRange(Spec.Arguments(profile));
         args.AddRange(HdrTags.Args(input,profile));
         args.AddRange(["-fps_mode","passthrough","-f","matroska",output]);
         return args.ToArray();
     }
 
+    public static async Task<long> VideoBytes(Tools tools,string file,CancellationToken token){
+        long bytes=0;
+        await Run(tools.FFprobe,["-v","error","-select_streams","V:0","-show_entries","packet=size","-of","csv=p=0",file],
+            token,progress:line=>{if(long.TryParse(line.Split(',')[0],out long n))bytes+=n;});
+        return bytes>0?bytes:throw new InvalidDataException("Empty");
+    }
     public static string Command(string exe,IEnumerable<string> args) =>
         string.Join(" ",args.Prepend(exe).Select(x=>"\""+x+"\""));
 
@@ -119,7 +134,7 @@ public static class Engine
                 telemetry==null ? null : telemetry.Accept);
             token.ThrowIfCancellationRequested();
             if(new FileInfo(partial).Length==0) throw new InvalidDataException("Empty");
-            if(src.Hdr)HdrTags.Verify(src,await HdrTags.Probe(tools,partial,token,log));
+            if(src.Hdr)HdrTags.CheckOutput(src,await HdrTags.Probe(tools,partial,token,log),profile);
             token.ThrowIfCancellationRequested();
             File.Move(partial,target,false);
         }
@@ -131,13 +146,16 @@ public static class Engine
     public static async Task<Quality> Score(Tools tools,Source src,Clip clip,string sample,
         CancellationToken token,IProgress<string>? log=null,QualityProgress? progress=null)
     {
-        if(!src.CanMeasure) throw new InvalidDataException("Unsupported");
+        if(!src.CanMeasure&&!src.HdrReady&&!HdrTags.CanExtract(src)) throw new InvalidDataException("Unsupported");
         string[] names=tools.Vmaf ? ["ssim","psnr","libvmaf"] : ["ssim","psnr"];
+        bool hdr=src.Hdr;
+        if(hdr&&!tools.Vmaf) names=["ssim","psnr"];
         string Split(string stream,string key) =>
             $"[{stream}:V:0]settb=1/25,setpts=N,split={names.Length}"+
             string.Concat(names.Select(n=>"["+key+n+"]"));
         var graph=Split("0","a")+";"+Split("1","b")+";"+
-            string.Join(";",names.Select(n=>$"[a{n}][b{n}]{n}=shortest=1"+(n=="libvmaf"?":log_fmt=json:log_path=scores.json":":stats_file="+n+".txt")+$"[{n}]"));
+            (hdr&&tools.Vmaf?$"[alibvmaf]{HdrTags.Tone}[atone];[blibvmaf]{HdrTags.Tone}[btone];":"")+
+            string.Join(";",names.Select(n=>(hdr&&n=="libvmaf"?"[atone][btone]":$"[a{n}][b{n}]")+$"{n}=shortest=1"+(n=="libvmaf"?":log_fmt=json:log_path=scores.json":":stats_file="+n+".txt")+$"[{n}]"));
         List<string> args=["-hide_banner","-nostdin","-nostats","-i",sample,"-ss",clip.Start.ToString(Inv),
             "-t",clip.Length.ToString(Inv),"-i",src.Path,"-filter_complex",graph];
         if(progress!=null)args.InsertRange(1,["-progress","pipe:1"]);

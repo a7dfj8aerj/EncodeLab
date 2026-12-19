@@ -16,6 +16,7 @@ public partial class MediaReport : Window
         SourcePath.Text=file;
         SourcePath.ToolTip=file;
         Dismiss.Content=text("CloseReport");
+        SaveReport.Content=text("SaveReportText");
         CopyReport.Content=text("CopyReportText");
         Height=Math.Min(Height,SystemParameters.WorkArea.Height-48);
         Width=Math.Min(Width,SystemParameters.WorkArea.Width-48);
@@ -37,7 +38,7 @@ public partial class MediaReport : Window
             ReportText.ScrollToHome();
             Feedback.Text="MediaInfo CLI";
             Feedback.ToolTip=exe;
-            CopyReport.IsEnabled=true;
+            SaveReport.IsEnabled=CopyReport.IsEnabled=true;
             return true;
         }
         catch(OperationCanceledException) when(stop.IsCancellationRequested){return false;}
@@ -51,6 +52,11 @@ public partial class MediaReport : Window
         finally{Closed-=Cancel;}
     }
     void DismissClick(object sender,RoutedEventArgs e)=>Close();
+    void SaveClick(object sender,RoutedEventArgs e){
+        var dialog=new Microsoft.Win32.SaveFileDialog{Filter="Text (*.txt)|*.txt",FileName=Path.ChangeExtension(FileTitle.Text,".txt")};
+        try{if(dialog.ShowDialog(this)==true)File.WriteAllText(dialog.FileName,ReportText.Text,System.Text.Encoding.UTF8);}
+        catch(Exception ex){Feedback.Text=ex.Message;}
+    }
     void CopyClick(object sender,RoutedEventArgs e)
     {
         try{Clipboard.SetText(ReportText.Text);Feedback.Text=text("ReportCopied");}

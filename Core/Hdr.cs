@@ -5,11 +5,20 @@ namespace EncodeLab.Core;
 
 public sealed record HdrTags(string Primaries,string Matrix,string Range,string? Master=null,string? Light=null,bool Dynamic=false)
 {
+    public int? DvProfile {get;init;}
+    public int? Level {get;init;}
+    public int? Compatibility {get;init;}
+    public bool Base {get;init;}
+    public bool Enhancement {get;init;}
+    public bool Rpu {get;init;}
+    public bool Plus {get;init;}
+    public bool UnknownDynamic {get;init;}
     public bool Supported=>!Dynamic && Primaries=="bt2020" && Matrix=="bt2020nc" && Range is "tv" or "pc";
     public static HdrTags Read(JsonElement el,HdrTags? previous=null)
     {
         string Field(string k,string? fallback)=>el.TryGetProperty(k,out var v)?v.ToString():fallback??"";
         string? master=previous?.Master,light=previous?.Light;
+        var meta=previous??new HdrTags("","","");
         bool dynamic=previous?.Dynamic??false;
         if(el.TryGetProperty("side_data_list",out var side))
         foreach(var data in side.EnumerateArray())
@@ -17,6 +26,14 @@ public sealed record HdrTags(string Primaries,string Matrix,string Range,string?
             if(!data.TryGetProperty("side_data_type",out var kind))continue;
             var label=kind.ToString().ToLowerInvariant();
             if(label.Contains("dovi")||label.Contains("dolby vision")||label.Contains("dynamic")||label.Contains("2094")||label.Contains("hdr10+"))dynamic=true;
+            int? Number(string k,int? old)=>data.TryGetProperty(k,out var v)&&int.TryParse(v.ToString(),out int n)?n:old;
+            if(label.Contains("dovi")||label.Contains("dolby vision"))
+                meta=meta with{DvProfile=Number("dv_profile",meta.DvProfile),Level=Number("dv_level",meta.Level),
+                    Compatibility=Number("dv_bl_signal_compatibility_id",meta.Compatibility),
+                    Base=Number("bl_present_flag",meta.Base?1:0)==1,Enhancement=Number("el_present_flag",meta.Enhancement?1:0)==1,
+                    Rpu=Number("rpu_present_flag",meta.Rpu?1:0)==1};
+            else if(label.Contains("2094-40")||label.Contains("hdr10+"))meta=meta with{Plus=true};
+            else if(label.Contains("dynamic")||label.Contains("2094"))meta=meta with{UnknownDynamic=true};
             if(label.Contains("mastering display"))
             {
                 int N(string key,double factor=50000){
@@ -27,17 +44,17 @@ public sealed record HdrTags(string Primaries,string Matrix,string Range,string?
                 }
                 string Pair(string key)=>$"({N(key+"_x")},{N(key+"_y")})";
                 string display=$"G{Pair("green")}B{Pair("blue")}R{Pair("red")}WP{Pair("white_point")}L({N("max_luminance",10000)},{N("min_luminance",10000)})";
-                if(master!=null&&master!=display)dynamic=true;
+                if(master!=null&&master!=display){dynamic=true;meta=meta with{UnknownDynamic=true};}
                 master=display;
             }
             if(label.Contains("content light level")){
                 string value=$"{data.GetProperty("max_content").GetInt32()},{data.GetProperty("max_average").GetInt32()}";
-                if(light!=null&&light!=value)dynamic=true;
+                if(light!=null&&light!=value){dynamic=true;meta=meta with{UnknownDynamic=true};}
                 light=value;
             }
         }
-        return new(Field("color_primaries",previous?.Primaries),Field("color_space",previous?.Matrix),
-                   Field("color_range",previous?.Range),master,light,dynamic);
+        return meta with{Primaries=Field("color_primaries",previous?.Primaries),Matrix=Field("color_space",previous?.Matrix),
+                   Range=Field("color_range",previous?.Range),Master=master,Light=light,Dynamic=dynamic};
     }
     public static async Task<Source> Probe(Tools tools,string path,CancellationToken token,IProgress<string>? log=null)
     {
@@ -51,9 +68,29 @@ public sealed record HdrTags(string Primaries,string Matrix,string Range,string?
         foreach(var frame in frames.EnumerateArray())tags=Read(frame,tags);
         return src with {Tags=tags,Verified=true};
     }
+    public static bool CanExtract(Source s)=>s.Verified && s.Codec=="hevc" && s.Transfer=="smpte2084" &&
+        s.PixelFormat=="yuv420p10le" && s.Tags is {DvProfile:7,Base:true,Enhancement:true,Rpu:true,
+        Compatibility:6,Plus:false,UnknownDynamic:false,Primaries:"bt2020",Matrix:"bt2020nc",Range:"tv",Master:not null};
+    static Source BaseSource(Source s)=>s with{Tags=new("bt2020","bt2020nc","tv",s.Tags!.Master,s.Tags.Light)};
+    const string StripDv="sidedata=mode=delete:type=DOVI_RPU_BUFFER,sidedata=mode=delete:type=DOVI_METADATA";
+    public const string Tone="zscale=t=linear:npl=100,format=gbrpf32le,zscale=p=bt709,tonemap=tonemap=mobius:desat=2,zscale=t=bt709:m=bt709:r=limited,format=yuv420p";
+    public static void CheckOutput(Source src,Source output,Profile p){
+        bool ok=p.VideoMode switch{
+            "Copy"=>src.Tags==output.Tags&&src.Transfer==output.Transfer&&src.PixelFormat==output.PixelFormat&&src.Codec==output.Codec,
+            "SDR"=>!output.Hdr&&output.Transfer=="bt709"&&output.PixelFormat=="yuv420p"&&output.Tags is {Primaries:"bt709",Matrix:"bt709",Range:"tv"},
+            _=>true
+        };
+        if(!ok||src.Width!=output.Width||src.Height!=output.Height)throw new InvalidDataException("HdrMismatch");
+        if(p.VideoMode is "Auto" or "Base")Verify(p.VideoMode=="Base"?BaseSource(src):src,output);
+    }
     public static string[] Args(Source src,Profile p)
     {
-        if(!src.Hdr)return [];
+        if(!src.Hdr)return p.VideoMode=="Auto"?[]:throw new InvalidDataException("Hdr");
+        if(p.Encoder!="libx265"||!string.IsNullOrWhiteSpace(p.Extra))throw new InvalidDataException("Hdr");
+        if(p.VideoMode=="Base"&&CanExtract(src))return ["-vf",StripDv,..Args(BaseSource(src),p with{VideoMode="Auto"})];
+        if(p.VideoMode=="SDR"&&src.HdrReady)return ["-vf",Tone+",sidedata=mode=delete:type=MASTERING_DISPLAY_METADATA,sidedata=mode=delete:type=CONTENT_LIGHT_LEVEL",
+            "-color_primaries","bt709","-colorspace","bt709","-color_trc","bt709","-color_range","tv"];
+        if(p.VideoMode!="Auto")throw new InvalidDataException("Hdr");
         if(!src.HdrReady||p.Encoder!="libx265"||!string.IsNullOrWhiteSpace(p.Extra))throw new InvalidDataException("Hdr");
         var tags=src.Tags!;
         string value=$"colorprim=bt2020:transfer={src.Transfer}:colormatrix=bt2020nc:range={(tags.Range=="tv"?"limited":"full")}";

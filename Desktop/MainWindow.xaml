@@ -1,5 +1,5 @@
 <Window xmlns:local="clr-namespace:EncodeLab.Desktop" x:Class="EncodeLab.Desktop.MainWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
- xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="EncodeLab   ·   0.9.0" Icon="Assets/EncodeLab.ico"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="EncodeLab   ·   1.0.0" Icon="Assets/EncodeLab.ico"
  Width="1160" Height="890" MinWidth="960" MinHeight="650" WindowStartupLocation="CenterScreen"
  UseLayoutRounding="True" FontFamily="Segoe UI" FontSize="14" AllowDrop="True"
  PreviewDragOver="Dragging" Drop="Dropped" Closing="ClosingWindow" Loaded="OnLoaded">
@@ -40,7 +40,7 @@
         <DockPanel>
          <Path DockPanel.Dock="Right" x:Name="Arrow" Data="M0,6 L5,0 L10,6 Z" Fill="{TemplateBinding Foreground}" VerticalAlignment="Center" Margin="5,0,0,0" Visibility="Hidden"/>
          <Button DockPanel.Dock="Right" Width="22" Height="23" Padding="0" Visibility="Collapsed" Focusable="False"
-                 Background="Transparent" BorderThickness="0" Loaded="FilterLoaded" Click="OpenRange">
+                 Background="Transparent" BorderThickness="0" Loaded="FilterLoaded" ToolTipService.ShowOnDisabled="True" Click="OpenRange">
           <Path Data="M1,1 H13 L8,7 V12 L6,11 V7 Z" Fill="{Binding Foreground,RelativeSource={RelativeSource AncestorType=Button}}"/>
          </Button>
          <ContentPresenter VerticalAlignment="Center" HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" RecognizesAccessKey="False"/>
@@ -115,24 +115,24 @@
  <DockPanel Background="{DynamicResource PageSurface}">
   <Border Background="{DynamicResource PanelSurface}" DockPanel.Dock="Top" Padding="20,12" BorderBrush="{DynamicResource PanelEdge}" BorderThickness="0,0,0,1">
    <DockPanel>
-    <Button DockPanel.Dock="Right" Content="?" ToolTip="{DynamicResource HelpMenu}" Click="ShowHelpMenu" Width="30" Margin="5,0,0,0"/>
+    <Button DockPanel.Dock="Right" Content="?" ToolTip="{DynamicResource HelpMenu}" ToolTipService.ShowOnDisabled="True" Click="ShowHelpMenu" Width="30" Margin="5,0,0,0"/>
     <DockPanel x:Name="Toolbar">
     <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
      <ComboBox x:Name="ThemePicker" Width="115" ToolTip="{DynamicResource Theme}" SelectionChanged="ChangeTheme">
       <ComboBoxItem Content="{DynamicResource SystemTheme}"/><ComboBoxItem Content="{DynamicResource Light}"/><ComboBoxItem Content="{DynamicResource Dark}"/>
      </ComboBox>
      <ComboBox x:Name="Languages" Width="115" Margin="8,0,15,0" ToolTip="{DynamicResource Language}" DisplayMemberPath="language" SelectionChanged="ChangeLanguage"/>
-     <Button Content="{DynamicResource ToolMenu}" Click="ToolMenuClick" Margin="0,0,6,0"/>
+     <Button Content="{DynamicResource ToolMenu}" ToolTipService.ShowOnDisabled="True" ToolTip="{DynamicResource HelpToolMenuClick}" Click="ToolMenuClick" Margin="0,0,6,0"/>
      <ComboBox x:Name="Builds" Width="130" ToolTip="{Binding SelectedItem,RelativeSource={RelativeSource Self}}" SelectionChanged="SwitchBuild"/>
-     <Button Content="{DynamicResource Tools}" Click="PickTools" Margin="8,0,14,0" ToolTip="{DynamicResource ToolTip}"/>
-     <Button Content="{DynamicResource Open}" Click="PickSource" Style="{StaticResource Primary}"/>
+     <Button Content="{DynamicResource Tools}" ToolTipService.ShowOnDisabled="True" Click="PickTools" Margin="8,0,14,0" ToolTip="{DynamicResource ToolTip}"/>
+     <Button Content="{DynamicResource Open}" ToolTipService.ShowOnDisabled="True" ToolTip="{DynamicResource HelpPickSource}" Click="PickSource" Style="{StaticResource Primary}"/>
     </StackPanel>
     <StackPanel Orientation="Horizontal">
      <Border Background="#19C4A5" Width="32" Height="32" CornerRadius="8">
       <Path Fill="#102C3A" Data="M0,0 L11,8 0,16 Z M13,0 H16 V16 H13 Z" HorizontalAlignment="Center" VerticalAlignment="Center"/>
      </Border>
      <TextBlock Text="EncodeLab" FontWeight="SemiBold" FontSize="21" Margin="10,0" VerticalAlignment="Center"/>
-     <TextBlock Text="0.9.0" Opacity=".65" VerticalAlignment="Center"/>
+     <TextBlock Text="1.0.0" Opacity=".65" VerticalAlignment="Center"/>
     </StackPanel>
    </DockPanel>
    </DockPanel>
@@ -140,15 +140,15 @@
   <Border DockPanel.Dock="Bottom" Padding="20,10" BorderBrush="{DynamicResource PanelEdge}" BorderThickness="0,1,0,0">
    <StackPanel>
     <DockPanel x:Name="OutputPanel">
-     <Button Content="{DynamicResource Browse}" Click="Browse" DockPanel.Dock="Right" Margin="8,0,0,0"/>
-     <Button Content="{DynamicResource AutoName}" Click="ResetName" DockPanel.Dock="Right" Margin="8,0,0,0"/>
+     <Button Content="{DynamicResource Browse}" ToolTipService.ShowOnDisabled="True" ToolTip="{DynamicResource HelpBrowse}" Click="Browse" DockPanel.Dock="Right" Margin="8,0,0,0"/>
+     <Button Content="{DynamicResource AutoName}" ToolTipService.ShowOnDisabled="True" ToolTip="{DynamicResource HelpResetName}" Click="ResetName" DockPanel.Dock="Right" Margin="8,0,0,0"/>
      <TextBlock Text="{DynamicResource Destination}" Margin="0,0,12,0" VerticalAlignment="Center"/>
      <TextBox x:Name="Output" TextChanged="OutputEdited" ToolTip="{DynamicResource FullNote}"/>
     </DockPanel>
     <DockPanel Margin="0,10,0,0">
-     <Button x:Name="StartButton" DockPanel.Dock="Right" Style="{StaticResource Primary}" MinWidth="148" Click="Full" Content="{DynamicResource Encode}"/>
+     <Button x:Name="StartButton" DockPanel.Dock="Right" Style="{StaticResource Primary}" MinWidth="148" ToolTipService.ShowOnDisabled="True" ToolTip="{DynamicResource HelpFull}" Click="Full" Content="{DynamicResource Encode}"/>
      <CheckBox x:Name="DetailsToggle" IsChecked="True" Content="{DynamicResource LiveDetails}" ToolTip="{DynamicResource LiveHint}" VerticalAlignment="Center" DockPanel.Dock="Right"/>
-     <Button x:Name="StopButton" DockPanel.Dock="Right" Margin="12,0" Click="Stop" Content="{DynamicResource Stop}"/>
+     <Button x:Name="StopButton" DockPanel.Dock="Right" Margin="12,0" ToolTipService.ShowOnDisabled="True" ToolTip="{DynamicResource HelpStop}" Click="Stop" Content="{DynamicResource Stop}"/>
      <StackPanel VerticalAlignment="Center">
       <TextBlock x:Name="Status" TextTrimming="CharacterEllipsis" ToolTip="{Binding Text,RelativeSource={RelativeSource Self}}"/>
       <ProgressBar x:Name="Bar" Margin="0,6,0,0" Height="6" Foreground="#18AA91" Maximum="1"/>
@@ -159,8 +159,8 @@
   </Border>
   <Border x:Name="HelpPane" DockPanel.Dock="Bottom" Visibility="Collapsed" Background="{DynamicResource PanelSurface}" Padding="20,8">
    <DockPanel>
-    <Button DockPanel.Dock="Right" Content="×" Click="CloseHelp" Width="32" VerticalAlignment="Top"/>
-    <Button DockPanel.Dock="Right" Content="{DynamicResource OnlineGuide}" Click="TopicGuide" Margin="10,0" VerticalAlignment="Top"/>
+    <Button DockPanel.Dock="Right" Content="×" ToolTipService.ShowOnDisabled="True" ToolTip="{DynamicResource HelpCloseHelp}" Click="CloseHelp" Width="32" VerticalAlignment="Top"/>
+    <Button DockPanel.Dock="Right" Content="{DynamicResource OnlineGuide}" ToolTipService.ShowOnDisabled="True" ToolTip="{DynamicResource HelpTopicGuide}" Click="TopicGuide" Margin="10,0" VerticalAlignment="Top"/>
     <ScrollViewer MaxHeight="105" VerticalScrollBarVisibility="Auto">
      <StackPanel><TextBlock x:Name="HelpTitle" FontWeight="SemiBold"/><TextBlock x:Name="HelpBody" TextWrapping="Wrap" Margin="2,4"/></StackPanel>
     </ScrollViewer>
@@ -189,7 +189,11 @@
        <TextBlock Text="{DynamicResource Metrics}" Style="{StaticResource Label}"/>
        <TextBlock x:Name="Capabilities" FontSize="13" TextWrapping="Wrap"/>
       </StackPanel>
-      <Button x:Name="MediaInfo" DockPanel.Dock="Right" Content="{DynamicResource MediaInfoButton}" Click="OpenMediaInfo" VerticalAlignment="Center" Margin="12,0,17,0" ToolTip="{DynamicResource ChangeMediaHint}">
+      <ComboBox DockPanel.Dock="Right" x:Name="HdrChoice" Width="175" Visibility="Collapsed" VerticalAlignment="Center" SelectionChanged="SettingChanged" ToolTip="{DynamicResource HdrHint}">
+       <ComboBoxItem Content="{DynamicResource PreserveHdr}"/><ComboBoxItem Content="{DynamicResource CopyVideo}"/>
+       <ComboBoxItem Content="{DynamicResource BaseHdr}"/><ComboBoxItem Content="{DynamicResource MapSdr}"/>
+      </ComboBox>
+      <Button x:Name="MediaInfo" DockPanel.Dock="Right" Content="{DynamicResource MediaInfoButton}" ToolTipService.ShowOnDisabled="True" Click="OpenMediaInfo" VerticalAlignment="Center" Margin="12,0,17,0" ToolTip="{DynamicResource ChangeMediaHint}">
        <Button.ContextMenu>
         <ContextMenu><MenuItem x:Name="MediaPickItem" Click="OpenMediaInfo"/></ContextMenu>
        </Button.ContextMenu>
@@ -205,13 +209,13 @@
       <Grid>
        <Grid.ColumnDefinitions><ColumnDefinition Width="1.4*"/><ColumnDefinition/><ColumnDefinition Width=".9*"/><ColumnDefinition Width="1.7*"/><ColumnDefinition Width=".85*"/></Grid.ColumnDefinitions>
        <StackPanel Margin="0,0,12,0">
-        <DockPanel><CheckBox DockPanel.Dock="Right" x:Name="SupportedOnly" IsChecked="True" Content="{DynamicResource Supported}" Click="FilterCodecs"/><TextBlock Text="{DynamicResource Encoder}" Style="{StaticResource Label}"/></DockPanel>
-        <ComboBox x:Name="Codec" SelectionChanged="CodecChanged" MaxDropDownHeight="350"/>
+        <DockPanel><CheckBox DockPanel.Dock="Right" x:Name="SupportedOnly" IsChecked="True" Content="{DynamicResource Supported}" ToolTipService.ShowOnDisabled="True" ToolTip="{DynamicResource HelpFilterCodecs}" Click="FilterCodecs"/><TextBlock Text="{DynamicResource Encoder}" Style="{StaticResource Label}"/></DockPanel>
+        <ComboBox x:Name="Codec" HorizontalContentAlignment="Stretch" ItemTemplate="{StaticResource EncoderRow}" SelectionChanged="CodecChanged" MaxDropDownHeight="350"/>
        </StackPanel>
        <StackPanel x:Name="SpeedArea" Grid.Column="1" Margin="0,0,12,0">
         <TextBlock x:Name="SpeedLabel" Text="{DynamicResource Preset}" Style="{StaticResource Label}"/>
         <ComboBox x:Name="Speed" ToolTip="{DynamicResource PresetTip}" SelectionChanged="SettingChanged"/>
-        <Button x:Name="SpeedMenu" Visibility="Collapsed" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Click="OpenSpeeds" MinHeight="33">
+        <Button x:Name="SpeedMenu" Visibility="Collapsed" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" ToolTipService.ShowOnDisabled="True" ToolTip="{DynamicResource HelpOpenSpeeds}" Click="OpenSpeeds" MinHeight="33">
          <DockPanel><Path DockPanel.Dock="Right" Data="M0,0 L5,5 L10,0" Stroke="{Binding Foreground,ElementName=SpeedMenu}" StrokeThickness="1.4" VerticalAlignment="Center"/>
           <TextBlock x:Name="PresetName" VerticalAlignment="Center"/></DockPanel>
         </Button>
@@ -220,7 +224,7 @@
           <StackPanel>
            <TextBlock Foreground="White" FontWeight="SemiBold" Text="{DynamicResource CheckTip}" Margin="0,0,0,8"/>
            <ScrollViewer MaxHeight="340" VerticalScrollBarVisibility="Auto"><StackPanel x:Name="SpeedList"/></ScrollViewer>
-           <Button Content="{DynamicResource Done}" Click="CloseSpeeds" HorizontalAlignment="Right" Style="{StaticResource Primary}" Margin="0,8,0,0"/>
+           <Button Content="{DynamicResource Done}" ToolTipService.ShowOnDisabled="True" ToolTip="{DynamicResource HelpCloseSpeeds}" Click="CloseSpeeds" HorizontalAlignment="Right" Style="{StaticResource Primary}" Margin="0,8,0,0"/>
           </StackPanel>
          </Border>
         </Popup>
@@ -239,8 +243,8 @@
        </StackPanel>
       </Grid>
       <DockPanel Margin="0,8,0,10">
-       <Button DockPanel.Dock="Right" x:Name="AddQueueTop" Content="{DynamicResource Enqueue}" Click="Enqueue" Margin="8,0,0,0"/>
-       <Button DockPanel.Dock="Right" Content="{DynamicResource Rescan}" Click="Rescan"/>
+       <Button DockPanel.Dock="Right" x:Name="AddQueueTop" Style="{StaticResource Primary}" Content="{DynamicResource Enqueue}" ToolTipService.ShowOnDisabled="True" ToolTip="{DynamicResource HelpEnqueue}" Click="Enqueue" Margin="8,0,0,0"/>
+       <Button DockPanel.Dock="Right" Content="{DynamicResource Rescan}" ToolTipService.ShowOnDisabled="True" ToolTip="{DynamicResource HelpRescan}" Click="Rescan"/>
        <TextBlock x:Name="Reason" Opacity=".82" TextWrapping="Wrap" VerticalAlignment="Center" FontSize="13"/>
       </DockPanel>
       <Border BorderThickness="0,1,0,0" BorderBrush="{DynamicResource PanelEdge}" Padding="0,10,0,0">
@@ -261,8 +265,8 @@
         </StackPanel>
         <TextBlock x:Name="Workload" Grid.Column="3" TextWrapping="Wrap" FontSize="13" VerticalAlignment="Center" Margin="3,0,8,0"/>
         <StackPanel Grid.Column="4" Orientation="Horizontal" VerticalAlignment="Bottom">
-         <Button x:Name="SingleButton" ToolTip="{DynamicResource SingleTip}" Content="{DynamicResource Single}" Click="Single" Margin="0,0,8,0"/>
-         <Button x:Name="BatchButton" ToolTip="{DynamicResource BatchTip}" Content="{DynamicResource Batch}" Click="Batch" Style="{StaticResource Primary}"/>
+         <Button x:Name="SingleButton" ToolTip="{DynamicResource SingleTip}" Content="{DynamicResource Single}" ToolTipService.ShowOnDisabled="True" Click="Single" Margin="0,0,8,0"/>
+         <Button x:Name="BatchButton" ToolTip="{DynamicResource BatchTip}" Content="{DynamicResource Batch}" ToolTipService.ShowOnDisabled="True" Click="Batch" Style="{StaticResource Primary}"/>
         </StackPanel>
        </Grid>
       </Border>
@@ -286,34 +290,34 @@
        </ControlTemplate></Setter.Value></Setter>
       </Style>
      </TabControl.Resources>
-     <TabItem Header="{DynamicResource Trial}">
+     <TabItem ToolTip="{DynamicResource Topic0}" Header="{DynamicResource Trial}">
       <DockPanel Margin="6">
        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,7">
-        <Button x:Name="ClearButton" DockPanel.Dock="Right" Click="ClearHistory" Content="{DynamicResource Clear}"/>
-        <Button DockPanel.Dock="Right" Content="{DynamicResource ImportList}" Click="ImportRows"/>
-        <Button DockPanel.Dock="Right" Content="{DynamicResource Relink}" Click="Relink"/>
-        <Button x:Name="ExportButton" DockPanel.Dock="Right" Content="{DynamicResource Export}" Margin="8,0" Click="ChooseExport">
+        <Button x:Name="ClearButton" DockPanel.Dock="Right" ToolTipService.ShowOnDisabled="True" ToolTip="{DynamicResource HelpClearHistory}" Click="ClearHistory" Content="{DynamicResource Clear}"/>
+        <Button DockPanel.Dock="Right" Content="{DynamicResource ImportList}" ToolTipService.ShowOnDisabled="True" ToolTip="{DynamicResource HelpImportRows}" Click="ImportRows"/>
+        <Button DockPanel.Dock="Right" Content="{DynamicResource Relink}" ToolTipService.ShowOnDisabled="True" ToolTip="{DynamicResource HelpRelink}" Click="Relink"/>
+        <Button x:Name="ExportButton" DockPanel.Dock="Right" Content="{DynamicResource Export}" Margin="8,0" ToolTipService.ShowOnDisabled="True" ToolTip="{DynamicResource HelpChooseExport}" Click="ChooseExport">
          <Button.ContextMenu><ContextMenu>
           <MenuItem x:Name="ExportAll" Click="ExportHistory"/>
           <MenuItem x:Name="ExportSelected" Click="ExportHistory"/>
          </ContextMenu></Button.ContextMenu>
         </Button>
         <CheckBox x:Name="ColorToggle" Content="{DynamicResource ColorScale}" DockPanel.Dock="Right" Margin="8,0" VerticalAlignment="Center" Checked="ColorChanged" Unchecked="ColorChanged"/>
-        <Button x:Name="HistoryColumns" DockPanel.Dock="Right" Click="EditColumns" Content="{DynamicResource Columns}"/>
+        <Button x:Name="HistoryColumns" DockPanel.Dock="Right" ToolTipService.ShowOnDisabled="True" ToolTip="{DynamicResource HelpEditColumns}" Click="EditColumns" Content="{DynamicResource Columns}"/>
         <CheckBox x:Name="FitColumns" ToolTip="{DynamicResource HelpFit}" Content="{DynamicResource AutoColumns}" DockPanel.Dock="Right" Margin="10,0,4,0" VerticalAlignment="Center" Checked="ChangeFit" Unchecked="ChangeFit"/>
         <ComboBox x:Name="Metric" DockPanel.Dock="Right" Width="113" Margin="8,0" SelectionChanged="MetricChanged" ToolTip="{DynamicResource MetricTip}"/>
         <TextBlock DockPanel.Dock="Left" Foreground="{DynamicResource BodyInk}" Text="{DynamicResource Search}" VerticalAlignment="Center" Margin="0,0,8,0"/>
-        <Button x:Name="ClearFilters" Content="×" ToolTip="{DynamicResource ClearFilters}" DockPanel.Dock="Right" Padding="6,1" Click="ClearAllFilters" Visibility="Collapsed"/>
+        <Button x:Name="ClearFilters" Content="×" ToolTip="{DynamicResource ClearFilters}" DockPanel.Dock="Right" Padding="6,1" ToolTipService.ShowOnDisabled="True" Click="ClearAllFilters" Visibility="Collapsed"/>
         <TextBox x:Name="SearchBox" TextChanged="SearchChanged" ToolTip="{DynamicResource SearchTip}"/>
        </DockPanel>
        <DockPanel DockPanel.Dock="Bottom" Margin="0,7,0,0">
-        <Button DockPanel.Dock="Right" x:Name="ApplyButton" Click="Apply" Content="{DynamicResource Use}"/>
-        <Button DockPanel.Dock="Right" x:Name="CompareButton" Click="Compare" Content="{DynamicResource Compare}" ToolTip="{DynamicResource CompareTip}" Margin="0,0,8,0"/>
-        <Button DockPanel.Dock="Right" x:Name="RevealButton" Click="Reveal" Content="{DynamicResource Show}" Margin="0,0,8,0"/>
+        <Button DockPanel.Dock="Right" x:Name="ApplyButton" ToolTipService.ShowOnDisabled="True" ToolTip="{DynamicResource HelpApply}" Click="Apply" Content="{DynamicResource Use}"/>
+        <Button DockPanel.Dock="Right" x:Name="CompareButton" ToolTipService.ShowOnDisabled="True" Click="Compare" Content="{DynamicResource Compare}" ToolTip="{DynamicResource CompareTip}" Margin="0,0,8,0"/>
+        <Button DockPanel.Dock="Right" x:Name="RevealButton" ToolTipService.ShowOnDisabled="True" ToolTip="{DynamicResource HelpReveal}" Click="Reveal" Content="{DynamicResource Show}" Margin="0,0,8,0"/>
         <TextBlock DockPanel.Dock="Left" Foreground="{DynamicResource BodyInk}" Text="{DynamicResource Target}" VerticalAlignment="Center" Margin="0,0,6,0"/>
         <TextBox x:Name="Threshold" Width="70" DockPanel.Dock="Left"/>
         <CheckBox x:Name="SingleClip" DockPanel.Dock="Left" VerticalAlignment="Center" Margin="7,0,0,0" Content="{DynamicResource ThisClip}" ToolTip="{DynamicResource ClipHelp}"/>
-        <Button x:Name="SuggestButton" DockPanel.Dock="Left" Click="Recommend" Content="{DynamicResource Recommend}" ToolTip="{DynamicResource How}" Margin="8,0"/>
+        <Button x:Name="SuggestButton" DockPanel.Dock="Left" ToolTipService.ShowOnDisabled="True" Click="Recommend" Content="{DynamicResource Recommend}" ToolTip="{DynamicResource How}" Margin="8,0"/>
         <TextBlock x:Name="Summary" Foreground="{DynamicResource BodyInk}" ToolTip="{DynamicResource RunHelp}" FontSize="12" VerticalAlignment="Center" TextWrapping="Wrap" Margin="2,0,8,0"/>
        </DockPanel>
        <DataGrid x:Name="Results" PreviewMouseRightButtonDown="HistoryMenu" IsReadOnly="True" AutoGenerateColumns="False" SelectionMode="Extended" SelectionUnit="FullRow" ColumnHeaderStyle="{StaticResource SortHeader}" SelectionChanged="Selected" SizeChanged="GridChanged" Loaded="GridReady"
@@ -343,7 +347,7 @@
        </DataGrid>
       </DockPanel>
      </TabItem>
-     <TabItem Header="{DynamicResource Profiles}">
+     <TabItem ToolTip="{DynamicResource Topic1}" Header="{DynamicResource Profiles}">
       <DockPanel Margin="10" x:Name="ProfilesPane">
        <StackPanel DockPanel.Dock="Top">
         <TextBlock Text="{DynamicResource ProfileGuide}" Margin="0,0,0,7" TextWrapping="Wrap"/>
@@ -352,15 +356,15 @@
          <StackPanel Margin="0,0,14,0">
           <TextBlock Text="{DynamicResource SavedHeading}" Style="{StaticResource Label}"/>
           <DockPanel>
-           <Button DockPanel.Dock="Right" Margin="6,0,0,0" Content="{DynamicResource Delete}" Click="DeleteProfile"/>
-           <Button DockPanel.Dock="Right" Margin="6,0,0,0" Content="{DynamicResource Load}" Click="LoadProfile"/>
+           <Button DockPanel.Dock="Right" Margin="6,0,0,0" Content="{DynamicResource Delete}" ToolTipService.ShowOnDisabled="True" ToolTip="{DynamicResource HelpDeleteProfile}" Click="DeleteProfile"/>
+           <Button DockPanel.Dock="Right" Margin="6,0,0,0" Content="{DynamicResource Load}" ToolTipService.ShowOnDisabled="True" ToolTip="{DynamicResource HelpLoadProfile}" Click="LoadProfile"/>
            <ComboBox x:Name="Saved"/>
           </DockPanel>
          </StackPanel>
          <StackPanel Grid.Column="1">
           <TextBlock Text="{DynamicResource NewProfile}" Style="{StaticResource Label}"/>
           <DockPanel>
-           <Button DockPanel.Dock="Right" Content="{DynamicResource SaveProfile}" Margin="6,0,0,0" Click="SaveProfile"/>
+           <Button DockPanel.Dock="Right" Content="{DynamicResource SaveProfile}" Margin="6,0,0,0" ToolTipService.ShowOnDisabled="True" ToolTip="{DynamicResource HelpSaveProfile}" Click="SaveProfile"/>
            <TextBox x:Name="ProfileName" ToolTip="{DynamicResource NameTip}"/>
           </DockPanel>
          </StackPanel>
@@ -372,13 +376,17 @@
        <TextBox x:Name="HelpText" FontFamily="Consolas" FontSize="13" IsReadOnly="True" VerticalContentAlignment="Top" VerticalScrollBarVisibility="Auto" TextWrapping="Wrap"/>
       </DockPanel>
      </TabItem>
-     <TabItem Header="{DynamicResource Queue}" x:Name="QueueTab">
+     <TabItem ToolTip="{DynamicResource Topic2}" Header="{DynamicResource Queue}" x:Name="QueueTab">
       <DockPanel Margin="8" x:Name="QueuePane">
        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
-        <Button Content="{DynamicResource RunQueue}" DockPanel.Dock="Right" Click="RunQueue" Style="{StaticResource Primary}"/>
-        <Button Content="{DynamicResource Enqueue}" Click="Enqueue" Margin="0,0,8,0"/>
-        <Button Content="{DynamicResource Remove}" Click="RemoveJob" Margin="0,0,8,0"/>
-        <Button Content="↑" Click="MoveUp" Margin="0,0,5,0"/><Button Content="↓" Click="MoveDown" Margin="0,0,8,0"/>
+        <Button Content="{DynamicResource RunQueue}" DockPanel.Dock="Right" ToolTipService.ShowOnDisabled="True" ToolTip="{DynamicResource HelpRunQueue}" Click="RunQueue" Style="{StaticResource Primary}"/>
+        <Button Style="{StaticResource Primary}" Content="{DynamicResource Enqueue}" ToolTipService.ShowOnDisabled="True" ToolTip="{DynamicResource HelpEnqueue}" Click="Enqueue" Margin="0,0,8,0"/>
+        <Button Content="{DynamicResource Remove}" ToolTipService.ShowOnDisabled="True" ToolTip="{DynamicResource HelpRemoveJob}" Click="RemoveJob" Margin="0,0,8,0"/>
+        <Button Content="↑" ToolTipService.ShowOnDisabled="True" ToolTip="{DynamicResource HelpMoveUp}" Click="MoveUp" Margin="0,0,5,0"/><Button Content="↓" ToolTipService.ShowOnDisabled="True" ToolTip="{DynamicResource HelpMoveDown}" Click="MoveDown" Margin="0,0,8,0"/>
+        <TextBlock VerticalAlignment="Center" Text="{DynamicResource ParallelJobs}"/>
+        <ComboBox x:Name="QueueJobs" Width="65" SelectedIndex="0" Margin="6,0,12,0">
+         <ComboBoxItem>1</ComboBoxItem><ComboBoxItem>2</ComboBoxItem><ComboBoxItem>3</ComboBoxItem><ComboBoxItem>4</ComboBoxItem>
+        </ComboBox>
         <TextBlock VerticalAlignment="Center" x:Name="QueueCount"/>
        </DockPanel>
        <TextBlock DockPanel.Dock="Bottom" Margin="0,6,0,0" TextWrapping="Wrap" Text="{DynamicResource QueueTip}"/>
@@ -394,14 +402,14 @@
        </ListBox>
       </DockPanel>
      </TabItem>
-     <TabItem Header="{DynamicResource Match}">
+     <TabItem ToolTip="{DynamicResource Topic3}" Header="{DynamicResource Match}">
       <DockPanel Margin="8" x:Name="MatchPane">
        <StackPanel DockPanel.Dock="Top">
         <TextBlock Text="{DynamicResource MatchTip}" TextWrapping="Wrap" Margin="0,0,0,8"/>
         <DockPanel>
-         <Button DockPanel.Dock="Right" Content="{DynamicResource RunMatch}" Click="RunMatch" Style="{StaticResource Primary}"/>
-         <Button Content="{DynamicResource AddCandidate}" Click="AddCandidate" Margin="0,0,8,0"/>
-         <Button Content="{DynamicResource Remove}" Click="RemoveCandidate" Margin="0,0,20,0"/>
+         <Button DockPanel.Dock="Right" Content="{DynamicResource RunMatch}" ToolTipService.ShowOnDisabled="True" ToolTip="{DynamicResource HelpRunMatch}" Click="RunMatch" Style="{StaticResource Primary}"/>
+         <Button Content="{DynamicResource AddCandidate}" ToolTipService.ShowOnDisabled="True" ToolTip="{DynamicResource HelpAddCandidate}" Click="AddCandidate" Margin="0,0,8,0"/>
+         <Button Content="{DynamicResource Remove}" ToolTipService.ShowOnDisabled="True" ToolTip="{DynamicResource HelpRemoveCandidate}" Click="RemoveCandidate" Margin="0,0,20,0"/>
          <ComboBox Width="105" x:Name="MatchMetric" SelectionChanged="MatchMetricChanged"/>
          <TextBlock Foreground="{DynamicResource BodyInk}" Text="{DynamicResource Target}" VerticalAlignment="Center" Margin="10,0,6,0"/>
          <TextBox Width="75" x:Name="MatchTarget" HorizontalAlignment="Left"/>
@@ -414,11 +422,12 @@
        </Grid>
       </DockPanel>
      </TabItem>
-     <TabItem Header="{DynamicResource Plot}" x:Name="ChartsTab">
+     <TabItem ToolTip="{DynamicResource Topic4}" Header="{DynamicResource Plot}" x:Name="ChartsTab">
       <DockPanel Margin="8">
        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,7">
-        <CheckBox DockPanel.Dock="Right" VerticalAlignment="Center" Margin="10,0" x:Name="LegendSwitch" IsChecked="True" Content="{DynamicResource LegendSwitch}" Click="ToggleLegend"/>
-        <Button DockPanel.Dock="Right" x:Name="PlotButton" Content="{DynamicResource MakePlot}" Style="{StaticResource Primary}" Click="MakePlot"/>
+        <CheckBox DockPanel.Dock="Right" VerticalAlignment="Center" Margin="10,0" x:Name="LegendSwitch" IsChecked="True" Content="{DynamicResource LegendSwitch}" ToolTipService.ShowOnDisabled="True" ToolTip="{DynamicResource HelpToggleLegend}" Click="ToggleLegend"/>
+        <Button DockPanel.Dock="Right" Content="{DynamicResource ExportData}" ToolTipService.ShowOnDisabled="True" ToolTip="{DynamicResource HelpExportGraph}" Click="ExportGraph" Margin="6,0"/>
+        <Button DockPanel.Dock="Right" x:Name="PlotButton" Content="{DynamicResource MakePlot}" Style="{StaticResource Primary}" ToolTipService.ShowOnDisabled="True" ToolTip="{DynamicResource HelpMakePlot}" Click="MakePlot"/>
         <ComboBox x:Name="PlotMode" ToolTip="{DynamicResource CacheTip}" Width="184" SelectionChanged="PlotOption"/>
         <ComboBox x:Name="PlotMetric" Width="108" Margin="8,0" SelectionChanged="PlotOption"/>
         <StackPanel x:Name="FloorPanel" Orientation="Horizontal" Visibility="Collapsed">
@@ -428,7 +437,7 @@
         <TextBlock x:Name="PlotHint" Text="{DynamicResource PlotTip}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip="{Binding Text,RelativeSource={RelativeSource Self}}" FontSize="12"/>
        </DockPanel>
        <TextBlock x:Name="PlotWarning" DockPanel.Dock="Top" FontWeight="SemiBold" Visibility="Collapsed" Margin="0,0,0,4" TextWrapping="Wrap"/>
-       <DockPanel DockPanel.Dock="Bottom"><Button DockPanel.Dock="Right" Content="{DynamicResource ResetView}" Click="HomeView"/><TextBlock Text="{DynamicResource PositionLabel}"/><Slider x:Name="Pan" IsEnabled="False" Maximum="1" ValueChanged="SlideView"/></DockPanel>
+       <DockPanel DockPanel.Dock="Bottom"><Button DockPanel.Dock="Right" Content="{DynamicResource ResetView}" ToolTipService.ShowOnDisabled="True" ToolTip="{DynamicResource HelpHomeView}" Click="HomeView"/><TextBlock Text="{DynamicResource PositionLabel}"/><Slider x:Name="Pan" IsEnabled="False" Maximum="1" ValueChanged="SlideView"/></DockPanel>
        <TextBlock DockPanel.Dock="Bottom" x:Name="Readout" Margin="0,6,0,0" FontSize="12" FontWeight="SemiBold" TextWrapping="Wrap"/>
        <Border Background="#101E32" CornerRadius="8" Padding="9">
         <Grid>
@@ -441,19 +450,19 @@
        </Border>
       </DockPanel>
      </TabItem>
-     <TabItem x:Name="LogTab" Header="{DynamicResource Log}">
+     <TabItem ToolTip="{DynamicResource Topic5}" x:Name="LogTab" Header="{DynamicResource Log}">
       <DockPanel Margin="6">
-       <Button DockPanel.Dock="Bottom" Click="Copy" Content="{DynamicResource Copy}" HorizontalAlignment="Right" Margin="0,6,0,0"/>
+       <Button DockPanel.Dock="Bottom" ToolTipService.ShowOnDisabled="True" ToolTip="{DynamicResource HelpCopy}" Click="Copy" Content="{DynamicResource Copy}" HorizontalAlignment="Right" Margin="0,6,0,0"/>
        <TextBox x:Name="Activity" FontFamily="Consolas" FontSize="12" IsReadOnly="True" VerticalContentAlignment="Top" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"/>
       </DockPanel>
      </TabItem>
-     <TabItem x:Name="EncoderTab" Header="{DynamicResource Encoders}">
+     <TabItem ToolTip="{DynamicResource Topic6}" x:Name="EncoderTab" Header="{DynamicResource Encoders}">
       <Grid Margin="6">
        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
        <DockPanel Margin="0,0,0,7">
         <StackPanel x:Name="TestPane" Orientation="Horizontal">
-         <Button Click="ScanGpuNow" Content="{DynamicResource Scan}"/><Button Click="HardwareTest" Content="{DynamicResource TestHardware}" ToolTip="{DynamicResource HwTip}"/>
-         <Button Click="Benchmark" Content="{DynamicResource Benchmark}" ToolTip="{DynamicResource BenchTip}" Margin="8,0,12,0"/>
+         <Button ToolTipService.ShowOnDisabled="True" ToolTip="{DynamicResource HelpScanGpuNow}" Click="ScanGpuNow" Content="{DynamicResource Scan}"/><Button ToolTipService.ShowOnDisabled="True" Click="HardwareTest" Content="{DynamicResource TestHardware}" ToolTip="{DynamicResource HwTip}"/>
+         <Button ToolTipService.ShowOnDisabled="True" Click="Benchmark" Content="{DynamicResource Benchmark}" ToolTip="{DynamicResource BenchTip}" Margin="8,0,12,0"/>
         </StackPanel>
         <CheckBox x:Name="ReportToggle" DockPanel.Dock="Right" Content="{DynamicResource ShowReport}" VerticalAlignment="Center"
                   Margin="12,0,0,0" Visibility="Collapsed" Checked="ToggleReport" Unchecked="ToggleReport"/>
@@ -484,9 +493,9 @@
           <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/>
          </Grid.RowDefinitions>
          <DockPanel Margin="3,1,2,8">
-          <Button DockPanel.Dock="Right" Click="EditColumns" Content="{DynamicResource Columns}" Margin="8,0,0,0" VerticalAlignment="Center"/>
+          <Button DockPanel.Dock="Right" ToolTipService.ShowOnDisabled="True" ToolTip="{DynamicResource HelpEditColumns}" Click="EditColumns" Content="{DynamicResource Columns}" Margin="8,0,0,0" VerticalAlignment="Center"/>
           <Button x:Name="CopyBenchmark" DockPanel.Dock="Right" Content="{DynamicResource CopyReportText}" Margin="10,0,0,0"
-           Click="CopyBenchmarkClick" VerticalAlignment="Center" ToolTip="{DynamicResource BenchCopyTip}"/>
+           ToolTipService.ShowOnDisabled="True" Click="CopyBenchmarkClick" VerticalAlignment="Center" ToolTip="{DynamicResource BenchCopyTip}"/>
           <StackPanel>
            <TextBlock x:Name="BenchProfile" Style="{StaticResource LongText}" FontWeight="SemiBold" FontSize="16"/>
            <TextBlock x:Name="BenchSourceLine" Style="{StaticResource LongText}" FontSize="13" Margin="5,3,0,0" Opacity=".85"/>
@@ -547,10 +556,11 @@
        </Grid>
       </Grid>
      </TabItem>
-    <TabItem Header="{DynamicResource AudioTab}">
+    <TabItem ToolTip="{DynamicResource Topic7}" Header="{DynamicResource AudioTab}">
  <StackPanel x:Name="AudioPane" Margin="16">
   <TextBlock Text="{DynamicResource AudioIntro}" TextWrapping="Wrap"/>
   <ScrollViewer MaxHeight="105" VerticalScrollBarVisibility="Auto"><TextBlock x:Name="Tracks" Margin="0,9" TextWrapping="Wrap"/></ScrollViewer>
+  <ComboBox x:Name="AudioTrack" Width="400" HorizontalAlignment="Left" Margin="0,0,0,8" SelectionChanged="ChangeTrack"/>
   <ComboBox x:Name="AudioMode" ToolTip="{DynamicResource AudioTip}" Width="180" HorizontalAlignment="Left" SelectionChanged="AudioChanged">
    <ComboBoxItem Content="{DynamicResource Original}"/><ComboBoxItem Content="{DynamicResource ConvertAudio}"/><ComboBoxItem Content="{DynamicResource Omit}"/>
   </ComboBox>
@@ -565,7 +575,7 @@
  </StackPanel>
 </TabItem>
 </TabControl>
-   <Button Grid.Row="1" x:Name="InfoButton" Visibility="Collapsed" HorizontalAlignment="Right" VerticalAlignment="Top" Width="32" Height="28" Margin="0,1,24,0" Content="ⓘ" ToolTip="{DynamicResource CurrentHelp}" Click="ToggleHelp"/>
+   <Button Grid.Row="1" x:Name="InfoButton" Visibility="Collapsed" HorizontalAlignment="Right" VerticalAlignment="Top" Width="32" Height="28" Margin="0,1,24,0" Content="ⓘ" ToolTip="{DynamicResource CurrentHelp}" ToolTipService.ShowOnDisabled="True" Click="ToggleHelp"/>
    </Grid>
   </ScrollViewer>
  </DockPanel>

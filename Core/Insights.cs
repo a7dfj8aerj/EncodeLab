@@ -53,7 +53,7 @@ public static class Insights
             m.TryGetProperty("vmaf",out var v)&&v.ValueKind==JsonValueKind.Number?v.GetDouble():double.NaN));
     }
 
-    public static bool SameFootage(Entry a,Entry b)=>a.Clip==b.Clip && string.Equals(a.Source,b.Source,StringComparison.OrdinalIgnoreCase);
+    public static bool SameFootage(Entry a,Entry b)=>a.Full==b.Full && a.HdrMetrics==b.HdrMetrics && a.Clip==b.Clip && string.Equals(a.Source,b.Source,StringComparison.OrdinalIgnoreCase);
     public static double Size(Entry e,bool rate)=>rate?e.Bytes*.008/Math.Max(1,e.Clip.Length):e.MiB;
     public static Entry? Smallest(IEnumerable<Entry> data,string metric,double threshold)=>
         data.Where(e=>e.Bytes>0&&e.Metric(metric)>=threshold).OrderBy(e=>e.Bytes).ThenBy(e=>e.Seconds).FirstOrDefault();

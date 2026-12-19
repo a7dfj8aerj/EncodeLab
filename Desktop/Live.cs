@@ -9,6 +9,7 @@ public partial class MainWindow
 {
     sealed class LiveJob(int index,Profile profile,Telemetry feed)
     {
+        public string? Target {get;set;}
         public int Index {get;}=index;
         public Profile Profile {get;}=profile;
         public Telemetry Feed {get;}=feed;
@@ -110,6 +111,7 @@ public partial class MainWindow
         if(isBatch)
         {
             var p=j.Profile;
+            if(j.Target!=null)bits.Add(System.IO.Path.GetFileName(j.Target));
             var mode=Spec.For(p.Encoder)?.Mode;
             bits.Add($"#{j.Index+1}/{jobCount}  {p.Preset}"+(string.IsNullOrEmpty(mode)?"":$" / {mode} {p.Crf}"));
         }

@@ -92,7 +92,7 @@ public partial class MainWindow
                 using var hash=IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
                 Bar.IsIndeterminate=false;Bar.Value=0;
                 await using(var output=File.Create(zip)){
-                    var clock=System.Diagnostics.Stopwatch.StartNew();long previous=0;
+                    var clock=System.Diagnostics.Stopwatch.StartNew();long previous=0;double average=0;int ticks=0;
                     var buffer=new byte[131072];long size=0;int read;
                     while((read=await data.ReadAsync(buffer,token))>0){
                         size+=read;
@@ -101,6 +101,9 @@ public partial class MainWindow
                         if(clock.ElapsedMilliseconds>=300||size==asset.Size){
                             Bar.Value=(double)size/asset.Size;
                             Status.Text=string.Format(T("Transfer"),Bar.Value,size/1048576d,asset.Size/1048576d,(size-previous)/1048576d/Math.Max(.001,clock.Elapsed.TotalSeconds));
+                            double speed=(size-previous)/Math.Max(.001,clock.Elapsed.TotalSeconds);
+                            average=ticks++==0?speed:.75*average+.25*speed;
+                            Status.Text+="   ·   "+T("Remaining")+" "+(ticks<3||average<=0?"—":Clock(Math.Ceiling((asset.Size-size)/average)));
                             previous=size;clock.Restart();
                         }
                     }

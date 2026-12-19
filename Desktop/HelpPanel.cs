@@ -67,7 +67,7 @@ public partial class MainWindow
         Add("GithubHome",()=>OpenLink(Repo));
         Add("NotesLink",()=>OpenLink(Repo+"/releases/tag/"+VersionTag));
         Add("IssueLink",()=>OpenLink(Repo+"/issues/new"));
-        Add("AboutLab",()=>MessageBox.Show(this,T("AboutText"),"EncodeLab "+VersionTag));
+        Add("SvtGuide",()=>OpenLink("https://ffmpeg.party/guides/av1/"));
         menu.IsOpen=true;
     }
     void HistoryMenu(object sender,MouseButtonEventArgs e){
@@ -81,6 +81,12 @@ public partial class MainWindow
             Tabs.SelectedItem=ChartsTab;
             MakePlot(PlotButton,args);
         };
-        menu.Items.Add(plot);menu.IsOpen=true;
+        menu.Items.Add(plot);
+        if(row.Full && row.Profile.VideoMode!="SDR"){
+            var score=new MenuItem{Header=T("ScoreFull"),IsEnabled=current==null&&tools!=null};
+            score.Click+=async (_,_)=>await Work("Scoring",token=>ScoreFull(row,token));
+            menu.Items.Add(score);
+        }
+        menu.IsOpen=true;
     }
 }

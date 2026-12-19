@@ -64,18 +64,19 @@ public partial class MainWindow
     }
     void SettingChanged(object sender,SelectionChangedEventArgs args)
     {
-        if(sender==Speed&&!initializing&&!populating && Speed.SelectedItem is string value && !Av1Mode)
+        if(sender==Speed&&!initializing&&!populating && Speed.SelectedItem is string value && !MultiPreset)
             TestSpeeds.Text=value;
         RefreshPlan();
     }
     Profile[] Profiles(bool batch)
     {
+        if(VideoMode=="Copy")return [new("copy","—",0,VideoMode:"Copy")];
         if(Codec.SelectedItem is not string encoder||spec==null)throw new ArgumentException("InvalidProfile");
         var result=Plan.Matrix(encoder,spec,batch?TestSpeeds.Text:Speed.SelectedItem as string??"",batch?TestValues.Text:Crf.Text);
         if(!batch&&result.Length!=1)throw new ArgumentException("InvalidProfile");
         Advanced.Parse(Extra.Text,definitions[encoder]);
         if(source?.Hdr==true&&!CanEncode())throw new ArgumentException("Hdr");
-        return result.Select(p=>p with {Extra=Extra.Text.Trim()}).ToArray();
+        return result.Select(p=>p with {Extra=Extra.Text.Trim(),VideoMode=VideoMode}).ToArray();
     }
     Clip[] Clips()=>Plan.Intervals(source!,Offset.Text,int.TryParse(Seconds.Text,out var n)?n:0);
     void RefreshPlan()
@@ -84,7 +85,9 @@ public partial class MainWindow
         Reason.Text=T(reason)+(string.IsNullOrWhiteSpace(Extra.Text)?"":"   ·   "+T("WithExtra"));
         if(spec==null)return;
         var codec=Codec.SelectedItem as string;
-        if(Av1Mode)UpdateSpeedCaption();
+        if(source?.Hdr==true){Describe();RefreshButtons();}
+        Codec.IsEnabled=SpeedArea.IsEnabled=QualityArea.IsEnabled=VideoMode!="Copy";
+        if(MultiPreset)UpdateSpeedCaption();
         StartButton.IsEnabled=current==null && source!=null && CanEncode();
         SpeedLabel.Text=T(codec=="prores_ks"?"Profile":"Preset");
         QualityLabel.Text=spec.Mode==""?"—":$"{spec.Mode} ({spec.Min}–{spec.Max})";
@@ -104,6 +107,7 @@ public partial class MainWindow
                 if(string.IsNullOrEmpty(dir))dir=Path.GetDirectoryName(source.Path)!;
                 SetOutput(Path.Combine(dir,Plan.Filename(source.Path,p)));
             }
+            if(VideoMode=="Copy"){Workload.Text=T("FullOnly");return;}
             var clips=Clips();
             SingleButton.IsEnabled=clips.Length<=120;
             var matrix=Profiles(true);
@@ -175,7 +179,8 @@ public partial class MainWindow
         if(!CanEncode())throw new InvalidDataException("Hdr");
         var profiles=Profiles(mode==2);
         var log=new Progress<string>(Log);
-        if(spec!.Hardware)
+        if(!ConfirmLoss(VideoMode))throw new OperationCanceledException();
+        if(VideoMode!="Copy" && spec!.Hardware)
         {
             Status.Text=T("Testing");
             try{await Spec.CheckHardware(pair,profiles[0],token,log);}
@@ -187,13 +192,18 @@ public partial class MainWindow
             BeginRun(1,false);
             var full=Track(0,s,profiles[0],null);
             try {
-                await Encode(pair,s,profiles[0],null,target,token,log,full.Feed,ReadAudio());
+                string? command=null;
+                var tracks=ReadAudio();
+                await Encode(pair,s,profiles[0],null,target,token,log,full.Feed,tracks,value=>command=value);
+                var result=RecordFull(s,pair,profiles[0],target,full,1,tracks,command);
                 full.Complete=true;
+                await OfferScores([result],token);
             } finally {Retire(full,full.Complete);}
             Log(T("Finished")+"   "+target);
             return;
         }
         var clips=Clips();
+        var audio=ReadAudio();
         var tests=(from p in profiles from c in clips select (p,c)).ToArray();
         if(tests.Length>120)throw new InvalidDataException("TooMany");
         var runId=DateTime.Now.ToString("yyyyMMdd-HHmmss")+"-"+Guid.NewGuid().ToString("N")[..8];
@@ -216,9 +226,9 @@ public partial class MainWindow
                 token.ThrowIfCancellationRequested();
                 var (p,c)=tests[index];
                 string path=Path.Combine(folder.FullName,Plan.Filename(s.Path,p,c));
-                bool scoring=s.CanMeasure && p.Encoder!="prores_ks";
+                bool scoring=(s.CanMeasure||s.Hdr&&p.VideoMode!="SDR") && p.Encoder!="prores_ks";
                 item=Track(index,s,p,c,scoring);
-                string? command=null;await Encode(pair,s,p,c,path,token,log,item.Feed,capture:value=>command=value);
+                string? command=null;await Encode(pair,s,p,c,path,token,log,item.Feed,audio,capture:value=>command=value);
                 item.Time.Stop();
                 Quality? quality=null;
                 if(scoring)
@@ -230,7 +240,7 @@ public partial class MainWindow
                     {missing=true;Log(T("Metric")+" "+ex.Message);}
                     finally{item.Scoring.Stop();}
                 }
-                var row=new Entry(runId,when,s.Path,pair.FFmpeg,c,p,path,new FileInfo(path).Length,item.Time.Elapsed.TotalSeconds,quality,jobs,clips.Length,BuildVersion:pair.Version,EncodeCommand:command);
+                var row=new Entry(runId,when,s.Path,pair.FFmpeg,c,p,path,await VideoBytes(pair,path,token),item.Time.Elapsed.TotalSeconds,quality,jobs,clips.Length,BuildVersion:pair.Version,EncodeCommand:command,Audio:audio,HdrMetrics:s.Hdr&&p.VideoMode!="SDR");
                 try{History.Append(Store,row);}catch(Exception e){lost=true;Log(e.Message);}
                 rows.Insert(0,row);
                 if(Results.Items.Contains(row))Results.SelectedItem=row;

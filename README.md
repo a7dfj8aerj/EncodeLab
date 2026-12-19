@@ -17,9 +17,9 @@ Choose a Windows 10 or 11 package from the release assets.
 
 ## Compare settings
 
-For a first test, try a progressive SDR video with **libsvtav1**. Under **Speed preset**, check **3** and **4**. Enter **24, 27, 30** in the batch quality field and click **Run batch**. This tests six combinations per clip.
+For a first test, try a progressive SDR video with **libsvtav1**. Under **Speed preset**, check **3** and **4**. Enter **24, 27, 30** in the batch quality field and click **Test batch**. This tests six combinations per clip.
 
-Click the sample name to review the picture. Choose **Apply selected** and check the output path. **Audio** copies all tracks by default. Choose **Encode** to change audio settings or **No audio** to omit them, then click **Start encode**.
+Click the sample name to review the picture. Choose **Apply selected** and check the output path. **Audio** copies all tracks by default. Select each track and choose **Encode** to convert it or **No audio** to omit it, then click **Start encode**.
 
 ## Upgrading
 

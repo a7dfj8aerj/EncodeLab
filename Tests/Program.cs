@@ -11,6 +11,15 @@ if(args.Contains("--ranges")){await Ranges.Run(tool);return;}
 Console.WriteLine(string.Join(" ",tool.Encoders)+" / VMAF "+tool.Vmaf);
 var dir=Directory.CreateTempSubdirectory("EncodeLab-");
 try {
+    var tags=HdrTags.Read(System.Text.Json.JsonDocument.Parse("""{"side_data_list":[{"side_data_type":"DOVI configuration record","dv_profile":7,"dv_level":6,"dv_bl_signal_compatibility_id":6,"bl_present_flag":1,"el_present_flag":1,"rpu_present_flag":1}]}""").RootElement,new HdrTags("bt2020","bt2020nc","tv","test"));
+    var dv=new Source("test.mkv",10,"hevc",3840,2160,"yuv420p10le","24","smpte2084",0,0,Tags:tags,Verified:true);
+    Check(HdrTags.CanExtract(dv)&&!dv.HdrReady&&!HdrTags.CanExtract(dv with{Tags=tags with{Compatibility=0}}),"DV requires explicit verified base mode");
+    Check(!HdrTags.CanExtract(dv with{Tags=tags with{Plus=true}}),"reject mixed dynamic formats");
+    var historyPath=Path.Combine(dir.FullName,"full.jsonl");
+    var fullRow=new Entry("full",DateTime.Now,"demo","build",new(0,60),new("libx265","slow",24),"demo-out",100,3,null,1,Full:true,Audio:new(){Tracks=[new(),new("none")]});
+    History.Append(historyPath,fullRow);
+    History.UpdateScore(historyPath,fullRow with{Scores=new(96,.99,45)});
+    Check(History.Read(historyPath).Single() is {Full:true,Scores.Vmaf:96,Audio.Tracks.Length:2},"full encode rescore preserves audio and one row");
     var cold=new BenchmarkPlan(new("libx264","fast",24),1,2,true,"640x360",25,Warm:false);
     Check(cold.Count==4&&cold.Schedule(true).SequenceEqual(new[]{false,true,true,false}),"no warm-up comparison");
     Check((cold with{CompareDetails=false}).Schedule(false).Count()==2,"no warm-up speed");
@@ -43,6 +52,22 @@ try {
         var maps=Enumerable.Repeat(new[]{"-map","0:a:0"},tracks).SelectMany(a=>a);
         await Run(tool.FFmpeg,["-v","error","-i",src,"-map","0:v:0",..maps,"-c","copy",input],ct);
         await Encode(tool,await Probe(input),new("libx264","ultrafast",26),null,dest,ct);
+        if(tracks==2){
+            var original=await Probe(input);
+            var mixed=new AudioPlan{Tracks=[new(),new("aac",128,48000,1)]};
+            var muteFirst=new AudioPlan{Tracks=[new("none"),new("aac",96,48000,1)]};
+            long size=0;
+            foreach(var choice in new[]{mixed,muteFirst,new AudioPlan(),new AudioPlan("none")}){
+                string file=input+Guid.NewGuid()+".mkv";
+                await Encode(tool,original,new("libx264","ultrafast",26),new Clip(1,2),file,ct,audio:choice);
+                var sample=await Probe(file);
+                Check(sample.Audio==(choice==mixed||choice.Codec=="copy"&&choice.Tracks==null?2:choice==muteFirst?1:0)&&Math.Abs(sample.Seconds-2)<.15,"audio sample timing "+choice+" "+sample.Seconds);
+                if(choice==muteFirst)Check(sample.Info?.AudioCodec=="aac","remapped codec");
+                long bytes=await VideoBytes(tool,file,ct);
+                Check(size==0||size==bytes,"audio-independent sample size");
+                size=bytes;
+            }
+        }
         Check((await Probe(dest)).Audio==tracks,"default audio count "+tracks);
     }
     Check(info.Width==320 && info.Audio==1 && info.Seconds>=4 && info.CanMeasure,"source with Unicode path");
@@ -281,6 +306,10 @@ try {
         try { HdrTags.Verify(hdr,hdr with{Tags=hdr.Tags! with {Primaries="bt709"}});throw new Exception("mismatch"); }
         catch(InvalidDataException){Check(true,"metadata mismatch rejected");}
         await Encode(tool,hdr,new("libx265","ultrafast",25),null,input+".out.mkv",ct);
+        await Encode(tool,hdr,new("libx265","ultrafast",25,VideoMode:"Copy"),null,input+".copy.mkv",ct);
+        await Encode(tool,hdr,new("libx265","ultrafast",25,VideoMode:"SDR"),null,input+".sdr.mkv",ct);
+        var hdrScore=await Score(tool,hdr,new(0,1),input+".out.mkv",ct);
+        Check((!tool.Vmaf||hdrScore.Vmaf>0)&&hdrScore.Ssim>0 && hdrScore.Psnr>0,"HDR metrics "+trc);
         Check(File.Exists(input+".out.mkv"),"verified HDR encode "+trc);
     }
 }finally{temp.Delete(true);}
