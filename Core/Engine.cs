@@ -44,14 +44,19 @@ public static class Engine
                 (s.TryGetProperty("tags",out var tag)?Field(tag,"language"):"—")).ToArray());
     }
 
+    // Trim before encoder time-base rounding. An output -t can drop the last
+    // picture at fractional rates even with passthrough frame timing.
+    internal static string[] ClipInput(Clip clip) =>
+        ["-ss",clip.Start.ToString(Inv),"-t",clip.Length.ToString(Inv)];
+
     public static string[] EncodeArgs(Source input,Profile profile,Clip? clip,string output,AudioPlan? audio=null)
     {
         List<string> args = ["-hide_banner","-nostdin","-n","-loglevel","warning","-progress","pipe:1","-nostats"];
-        if(clip!=null) args.AddRange(["-ss",clip.Start.ToString(Inv)]);
+        if(clip!=null) args.AddRange(ClipInput(clip));
         args.AddRange(["-i",input.Path,"-map","0:V:0"]);
         if(audio?.Tracks is {} tracks && tracks.Length!=input.Audio)throw new InvalidDataException("SourceChanged");
         if(clip!=null) {
-            args.AddRange(["-t",clip.Length.ToString(Inv),"-map_chapters","-1"]);
+            args.AddRange(["-map_chapters","-1"]);
             if(audio!=null)args.AddRange(["-ss","0",..audio.Arguments()]);
         }
         else args.AddRange(["-map","0:s?","-map","0:t?",..(audio??new AudioPlan()).Arguments(),"-c:s","copy","-c:t","copy","-map_chapters","0"]);
@@ -65,6 +70,18 @@ public static class Engine
         args.AddRange(HdrTags.Args(input,profile));
         args.AddRange(["-fps_mode","passthrough","-f","matroska",output]);
         return args.ToArray();
+    }
+
+    // Keep both sides video-only. Pass single-stream files through unchanged.
+    public static async Task<string> ComparisonSample(Tools tools,string sample,string temporary,
+        CancellationToken token,IProgress<string>? log=null)
+    {
+        var streams=await Run(tools.FFprobe,["-v","error","-show_entries","stream=codec_type",
+            "-of","default=nw=1:nk=1",sample],token,log);
+        if(streams.Trim()=="video")return sample;
+        await Run(tools.FFmpeg,["-v","error","-nostdin","-n","-i",sample,"-map","0:V:0",
+            "-map_chapters","-1","-c:v","copy","-f","matroska",temporary],token,log);
+        return temporary;
     }
 
     public static async Task<long> VideoBytes(Tools tools,string file,CancellationToken token){
@@ -157,8 +174,7 @@ public static class Engine
         var graph=Split("0","a")+";"+Split("1","b")+";"+
             (hdr&&tools.Vmaf?$"[alibvmaf]{HdrTags.Tone}[atone];[blibvmaf]{HdrTags.Tone}[btone];":"")+
             string.Join(";",names.Select(n=>(hdr&&n=="libvmaf"?"[atone][btone]":$"[a{n}][b{n}]")+$"{n}=shortest=1"+(n=="libvmaf"?":log_fmt=json:log_path=scores.json":":stats_file="+n+".txt")+$"[{n}]"));
-        List<string> args=["-hide_banner","-nostdin","-nostats","-i",sample,"-ss",clip.Start.ToString(Inv),
-            "-t",clip.Length.ToString(Inv),"-i",src.Path,"-filter_complex",graph];
+        List<string> args=["-hide_banner","-nostdin","-nostats","-i",sample,..ClipInput(clip),"-i",src.Path,"-filter_complex",graph];
         if(progress!=null)args.InsertRange(1,["-progress","pipe:1"]);
         foreach(string n in names) args.AddRange(["-map","["+n+"]"]);
         args.AddRange(["-f","null","-"]);

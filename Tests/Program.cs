@@ -20,6 +20,8 @@ if(args.Contains("--compare-fixture")){
 }
 if(args.Contains("--ranges")){await Ranges.Run(tool);return;}
 if(args.Contains("--audit")){Check(await DolbyAudit.Check(tool,args[3],args[4],ct,new Progress<string>(Console.WriteLine))>0,"Dolby Vision frame alignment");return;}
+await FrameAlignment.Verify(tool,Check,ct);
+if(args.Contains("--alignment"))return;
 Console.WriteLine(string.Join(" ",tool.Encoders)+" / VMAF "+tool.Vmaf);
 var dir=Directory.CreateTempSubdirectory("EncodeLab-");
 try {

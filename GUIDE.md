@@ -176,7 +176,7 @@ Open **Encoder details → Benchmark…**. Select an encoder available in the ac
 - The footer displays the current FFmpeg speed multiplier when available. It can differ from the end-to-end benchmark factor, particularly on short jobs. Check **Details** during encoding to display available FPS, estimated time left for this encode, bitrate and current output size. Estimates can fluctuate. FFmpeg may report zero or omit fields until it produces output. A 500 ms UI timer reads the latest complete record per job. Scoring reads FFmpeg progress from the same process that calculates the metrics. No additional video pass is required.
 - The batch clock includes scoring. The per-job clock continues until scoring ends. Each active job has a separate line. The last job and batch elapsed times remain after completion or cancellation until the next operation.
 
-**Video Compare** opens a matching temporary FFV1 reference alongside the selected sample. Choose your trusted video-compare.exe when prompted. This needs FFV1 support and sufficient temporary space. Close the viewer to return to EncodeLab.
+**Video Compare** opens a matching temporary FFV1 reference alongside the selected sample. EncodeLab opens video-only samples directly. For samples with other streams, it copies just the video into a temporary file without re-encoding. Your saved sample keeps its audio. Regenerate older samples if a frame is missing at the end. Choose your trusted video-compare.exe when prompted. This needs FFV1 support and sufficient temporary space. Close the viewer to return to EncodeLab.
 
 ## Interpreting results
 

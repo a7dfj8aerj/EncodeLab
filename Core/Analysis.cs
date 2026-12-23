@@ -24,8 +24,7 @@ public static class Analysis
             progress?.SetTimeline(ts);
             await Engine.Run(tools.FFmpeg,["-v","error","-nostdin","-nostats",
                 ..(progress==null?Array.Empty<string>():new[]{"-progress","pipe:1"}),
-                "-i",r.FileName,"-ss",r.Clip.Start.ToString(),
-                "-t",r.Clip.Length.ToString(),"-i",r.Source,"-filter_complex",graph,"-map","[result]","-f","null","-"],
+                "-i",r.FileName,..Engine.ClipInput(r.Clip),"-i",r.Source,"-filter_complex",graph,"-map","[result]","-f","null","-"],
                 token,log,progress==null?null:progress.Accept,folder:dir.FullName).ConfigureAwait(false);
             double[] values;
             if(metric=="VMAF"){

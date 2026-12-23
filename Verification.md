@@ -1,3 +1,9 @@
+# EncodeLab 1.2.1 frame alignment checks
+
+Run the Tests project with the paths to FFmpeg and FFprobe followed by `--alignment`. For 23.976, 24, 25, 29.97 and 60 fps, decode a B-frame source from the beginning and compare the 22–24 second interval to the FFV1 reference and lossless samples by per-frame hashes. Expected counts are 48, 48, 50, 60 and 120. Compare x264 scores against both source and reference. Check timeline and cached scores for each frame. Verify both viewer inputs contain only video and saved samples retain their audio.
+
+FFmpeg 7.1.6 passed with SSIM and PSNR. FFmpeg N-130566 also passed with libvmaf. These checks cover the files supplied to the viewer. Actual playback in the originally affected viewer remains unverified.
+
 # EncodeLab 1.1.0 verification
 
 The .NET 10 Release build passed with warnings treated as errors. The FFmpeg integration run with `--hdr-model` passed 200 checks. Decoded PQ and HLG FFV1 references matched their sources. The experimental Netflix HDR VMAF model scored 72.219253 on the generated PQ encode. This test does not establish thresholds for movies or HLG and does not change app scoring.

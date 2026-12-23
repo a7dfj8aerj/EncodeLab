@@ -2,6 +2,12 @@
 
 Checked items are implemented. Open items track planned work and verification.
 
+## 1.2.1
+
+- [x] Use the same input trim for samples, FFV1 references and quality analysis. Avoid losing the final frame at fractional rates.
+- [x] Use video-only inputs for Video Compare. Preserve the audio in saved samples. Check all frames at 23.976, 24, 25, 29.97 and 60 fps with B-frames and copied or re-encoded audio.
+- [ ] Confirm the original one-frame report in the affected Video Compare version on Windows.
+
 ## 1.2.0
 
 - [x] Run Match quality with a single candidate and one or more clips. Show Find quality for one candidate and Compare for multiple candidates. Report the closest tested setting meeting the floor on every clip or explain when no setting qualifies.

@@ -27,14 +27,16 @@ public partial class MainWindow
         await Work("Reference",async token=>{
             var log=new Progress<string>(Log);
             var original=await HdrTags.Probe(tools,r.Source,token,log);
-            string reference=Path.Combine(Path.GetTempPath(),"EncodeLab-"+Guid.NewGuid().ToString("N")+".mkv");
-            await HdrTags.Reference(tools,original,r.Clip,reference,token,log);
+            var temp=Directory.CreateTempSubdirectory("EncodeLab-compare-");
+            string reference=Path.Combine(temp.FullName,"reference.mkv");
             try
             {
+                await HdrTags.Reference(tools,original,r.Clip,reference,token,log);
+                string right=await ComparisonSample(tools,r.FileName,Path.Combine(temp.FullName,"sample.mkv"),token,log);
                 token.ThrowIfCancellationRequested();
                 var launch=new ProcessStartInfo(viewer){UseShellExecute=false,WorkingDirectory=Path.GetDirectoryName(viewer)!};
                 launch.ArgumentList.Add(reference);
-                launch.ArgumentList.Add(r.FileName);
+                launch.ArgumentList.Add(right);
                 Status.Text=T("Compare");
                 using var child=Process.Start(launch)??throw new IOException("CompareError");
                 using var cancel=token.Register(()=>{try{child.Kill(true);}catch(InvalidOperationException){}catch(System.ComponentModel.Win32Exception){}});
@@ -42,7 +44,7 @@ public partial class MainWindow
                 token.ThrowIfCancellationRequested();
                 if(child.ExitCode!=0)throw new IOException("CompareError");
             }
-            finally{File.Delete(reference);}
+            finally{temp.Delete(true);}
         });
     }
 
