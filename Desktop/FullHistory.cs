@@ -15,7 +15,7 @@ public partial class MainWindow
         return row;
     }
     async Task OfferScores(List<Entry> completed,CancellationToken token){
-        completed.RemoveAll(r=>r.Profile.VideoMode=="SDR");
+        completed.RemoveAll(r=>r.Profile.VideoMode=="SDR" || tools==null || !Scoring.Supported(tools,r.HdrMetrics).Any);
         if(completed.Count==0)return;
         if(MessageBox.Show(this,T("AskScores"),Title,MessageBoxButton.YesNo,MessageBoxImage.Question,MessageBoxResult.No)!=MessageBoxResult.Yes)return;
         bool failed=false;
@@ -33,7 +33,7 @@ public partial class MainWindow
         if(input.Seconds<=0||row.Clip.Length<=0)throw new InvalidDataException("NoDuration");
         if(input.Hdr && (!row.HdrMetrics||row.Profile.VideoMode=="SDR"))throw new InvalidDataException("Unsupported");
         var meter=new QualityProgress(input.Seconds,input.Frames);
-        var score=await MeasureLive(meter,()=>Engine.Score(pair,input,row.Clip,row.FileName,token,log,meter));
+        var score=await MeasureLive(meter,()=>Engine.Score(pair,input,row.Clip,row.FileName,token,log,meter,Scoring));
         var updated=row with {Scores=score,Scorer=pair.FFmpeg};
         History.UpdateScore(Store,updated);
         rows[rows.IndexOf(row)]=updated;

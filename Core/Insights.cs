@@ -79,7 +79,8 @@ public static class Insights
         string N(double? n,string format)=>n?.ToString(format,CultureInfo.InvariantCulture)??"—";
         return [r.Source,r.Interval,r.Profile.Encoder,r.Profile.Preset,r.Setting,N(r.Scores?.Vmaf,"F2"),
             N(r.Scores?.P1,"F2"),N(r.Scores?.P5,"F2"),N(r.Scores?.Ssim,"F5"),N(r.Scores?.Psnr,"F2"),
-            N(r.MiB,"F3"),N(r.Seconds,"F2"),r.Jobs.ToString(),r.Stamp,r.Build,r.FileName,r.SampleName,r.BuildVersion??"—",r.EncodeCommand??"—"];
+            N(r.MiB,"F3"),N(r.Seconds,"F2"),r.Jobs.ToString(),r.Stamp,r.Build,r.FileName,r.SampleName,r.BuildVersion??"—",r.EncodeCommand??"—",
+            N(r.Scores?.Ssim2,"F2"),N(r.Scores?.Ssim2P5,"F2"),N(r.Scores?.Ssim2P1,"F2")];
     }
     public static string Text(IEnumerable<Entry> ordered,IEnumerable<string> headers)
     {

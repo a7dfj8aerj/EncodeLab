@@ -8,6 +8,12 @@ public static class Analysis
     // On-demand frame timeline for a saved sample.
     public static async Task<PointScore[]> Curve(Tools tools,Entry r,string metric,CancellationToken token,IProgress<string>? log=null,QualityProgress? progress=null)
     {
+        if(metric==MetricOptions.Name){
+            var source=await HdrTags.Probe(tools,r.Source,token,log);
+            if(r.HdrMetrics||source.Hdr)throw new InvalidDataException("Ssim2Sdr");
+            await Engine.Score(tools,source,r.Clip,r.FileName,token,log,progress,new(false,false,false,true));
+            return FrameCache.Read(tools,r,metric)??throw new InvalidDataException("Metric");
+        }
         var filter=metric switch{
             "VMAF" when tools.Vmaf=>"libvmaf=shortest=1:log_fmt=json:log_path=curve.json",
             "SSIM"=>"ssim=shortest=1:stats_file=curve.txt",

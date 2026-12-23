@@ -133,7 +133,7 @@ public partial class MainWindow
             editors.Add((column,check,field,initial));
         }
         reset.Click+=(_,_)=>{
-            ApplyVisibility(grid,grid==Results?["Build","BuildVersion","EncodeCommand"]:null);
+            ApplyVisibility(grid,grid==Results?DefaultHidden():null);
             if (grid==Results) {
                 FitColumns.IsChecked=true;
                 prefs=prefs with { Widths=null };

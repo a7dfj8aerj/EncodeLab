@@ -50,7 +50,7 @@ static class FrameAlignment
                     if(codec=="copy")continue;
                     var quality=await Score(tools,source,clip,sample,ct);
                     var entry=new Entry("sync",DateTime.Now,input,tools.FFmpeg,clip,profile,sample,1,1,quality,1);
-                    check(quality.Ssim==1 && double.IsPositiveInfinity(quality.Psnr),rate+" exact SSIM/PSNR");
+                    check(quality.Ssim==1 && quality.Psnr==double.PositiveInfinity,rate+" exact SSIM/PSNR");
                     foreach(var metric in tools.Vmaf?new[]{"VMAF","SSIM","PSNR"}:new[]{"SSIM","PSNR"}){
                         var cache=FrameCache.Read(tools,entry,metric);
                         var curve=await Analysis.Curve(tools,entry,metric,ct);

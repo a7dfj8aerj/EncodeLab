@@ -17,7 +17,8 @@ public static class HistoryTools
         double? raw = field switch {
             "Scores.Vmaf" => row.Scores?.Vmaf, "Scores.P1" => row.Scores?.P1,
             "Scores.P5" => row.Scores?.P5, "Scores.Ssim" => row.Scores?.Ssim,
-            "Scores.Psnr" => row.Scores?.Psnr, "MiB" => row.MiB, "Seconds" => row.Seconds,
+            "Scores.Ssim2" => row.Scores?.Ssim2, "Scores.Ssim2P1" => row.Scores?.Ssim2P1,
+            "Scores.Ssim2P5" => row.Scores?.Ssim2P5, "Scores.Psnr" => row.Scores?.Psnr, "MiB" => row.MiB, "Seconds" => row.Seconds,
             "Jobs" => row.Jobs, "Profile.Crf" when row.Setting != "—" => row.Profile.Crf,
             _ => null
         };

@@ -202,8 +202,15 @@ public partial class MainWindow
                     new Profile("libsvtav1","4",24+i),@"C:\demo"+i+".mkv",5000000-i*1000000,10,
                     new Quality(98-i,.99,40,92-i,95-i),1));
             }
-            if(SupportedOnly.IsChecked!=true||Results.Columns.Count!=19||
+            if(SupportedOnly.IsChecked!=true||Results.Columns.Count!=22||
                Results.Columns.Skip(17).Any(c=>c.Visibility!=Visibility.Collapsed))throw new Exception("Default encoder or metadata visibility");
+            if(Scoring.Ssim2||!MatchMetric.Items.Contains(MetricOptions.Name))throw new Exception("SSIMULACRA2 defaults");
+            SetScoring(new(Ssim2:true));
+            if(Results.Columns.Skip(19).Any(c=>c.Visibility!=Visibility.Visible||!NumericFields.Contains(c.SortMemberPath)))
+                throw new Exception("SSIMULACRA2 columns");
+            SetScoring(new());
+            ApplyVisibility(Results,DefaultHidden());
+            PersistColumns(Results);
             var fields=Results.Columns.OrderBy(c=>c.DisplayIndex).Select(c=>c.SortMemberPath).ToList();
             if(!fields.Skip(fields.IndexOf("Scores.Vmaf")).Take(3).SequenceEqual(new[]{"Scores.Vmaf","Scores.P5","Scores.P1"}))
                 throw new Exception("VMAF column order");

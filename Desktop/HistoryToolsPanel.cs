@@ -38,7 +38,7 @@ public sealed class ResultColor : IMultiValueConverter
 
 public partial class MainWindow
 {
-    static readonly string[] ColoredFields=["Scores.Vmaf","Scores.P1","Scores.P5","Scores.Ssim","Scores.Psnr","MiB","Seconds"];
+    static readonly string[] ColoredFields=["Scores.Vmaf","Scores.P1","Scores.P5","Scores.Ssim","Scores.Psnr",..SsimFields,"MiB","Seconds"];
     static readonly string[] NumericFields=[..ColoredFields,"Profile.Crf","Jobs"];
     readonly Dictionary<string,Bounds> limits=new();
     readonly Dictionary<string,Button> filters=new();
@@ -49,6 +49,7 @@ public partial class MainWindow
         // Keep storage and export indices stable for older lists and width preferences.
         Results.Columns[7].DisplayIndex=6;
         Results.Columns[16].DisplayIndex=1;
+        for(int i=0;i<3;i++)Results.Columns[19+i].DisplayIndex=9+i;
         Results.AddHandler(Mouse.PreviewMouseUpEvent,new MouseButtonEventHandler(SampleReleased),true);
         ColorToggle.IsChecked=prefs.ColorScale;
         historyReady=true;

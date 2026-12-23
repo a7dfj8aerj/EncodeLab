@@ -139,7 +139,7 @@ public partial class MainWindow
     }
     void MetricChanged(object sender,SelectionChangedEventArgs args)
     {
-        Threshold.Text=ScoreName switch{"SSIM"=>"0.98","PSNR"=>"38","VMAF P1"=>"85","VMAF P5"=>"90",_=>"95"};
+        Threshold.Text=ScoreName switch{"SSIM"=>"0.98","PSNR"=>"38","VMAF P1"=>"85","VMAF P5"=>"90",MetricOptions.Name or "SSIMULACRA2 P1" or "SSIMULACRA2 P5"=>"80",_=>"95"};
         ScheduleFit();
         Summarize();
     }
@@ -155,7 +155,7 @@ public partial class MainWindow
     void Recommend(object sender,RoutedEventArgs e)
     {
         if(Results.SelectedItem is not Entry selected){Status.Text=T("SelectRow");return;}
-        if(!double.TryParse(Threshold.Text.Replace(',','.'),NumberStyles.Float,CultureInfo.InvariantCulture,out double limit)||!double.IsFinite(limit)||limit<0||ScoreName=="SSIM"&&limit>1||ScoreName.StartsWith("VMAF")&&limit>100)
+        if(!double.TryParse(Threshold.Text.Replace(',','.'),NumberStyles.Float,CultureInfo.InvariantCulture,out double limit)||!double.IsFinite(limit)||!MetricOptions.ValidTarget(ScoreName,limit))
         {Status.Text=T("ScoreInput");return;}
         bool single=SingleClip.IsChecked==true;
         var group=Results.Items.Cast<Entry>().Where(x=>x.RunId==selected.RunId && x.Build==selected.Build
@@ -228,7 +228,7 @@ public partial class MainWindow
                 token.ThrowIfCancellationRequested();
                 var (p,c)=tests[index];
                 string path=Path.Combine(folder.FullName,Plan.Filename(s.Path,p,c));
-                bool scoring=(s.CanMeasure||s.Hdr&&p.VideoMode!="SDR") && p.Encoder!="prores_ks";
+                bool scoring=Scoring.Supported(pair,s.Hdr).Any && (s.CanMeasure||s.Hdr&&p.VideoMode!="SDR") && p.Encoder!="prores_ks";
                 item=Track(index,s,p,c,scoring);
                 string? command=null;await Encode(pair,s,p,c,path,token,log,item.Feed,audio,capture:value=>command=value);
                 item.Time.Stop();
@@ -237,7 +237,7 @@ public partial class MainWindow
                 {
                     item.Scoring=new QualityProgress(item.Feed.Duration,item.Feed.Latest?.Frame);
                     PaintLive();
-                    try{quality=await Score(pair,s,c,path,token,log,item.Scoring);}
+                    try{quality=await Score(pair,s,c,path,token,log,item.Scoring,Scoring);}
                     catch(Exception ex) when(ex is IOException or InvalidDataException)
                     {missing=true;Log(T("Metric")+" "+ex.Message);}
                     finally{item.Scoring.Stop();}

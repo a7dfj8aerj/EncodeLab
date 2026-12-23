@@ -18,6 +18,7 @@ if(args.Contains("--compare-fixture")){
     await Encode(tool,source,new("libx265","ultrafast",25),new(1,2),Path.Combine(args[3],"sample.mkv"),ct);
     return;
 }
+if(args.Contains("--ssim2")){await MetricTests.Verify(tool,Check,ct);return;}
 if(args.Contains("--ranges")){await Ranges.Run(tool);return;}
 if(args.Contains("--audit")){Check(await DolbyAudit.Check(tool,args[3],args[4],ct,new Progress<string>(Console.WriteLine))>0,"Dolby Vision frame alignment");return;}
 await FrameAlignment.Verify(tool,Check,ct);
@@ -270,7 +271,7 @@ var sizeCeiling=new Bounds(null,3);
 Check(rangeFloor.Includes(95)&&sizeCeiling.Includes(3)&&!rangeFloor.Includes(null)&&!sizeCeiling.Includes(3.001),"inclusive bounds and missing values");
 Check(HistoryTools.Rank("Seconds",2,2,3)==1 && HistoryTools.Rank("MiB",3,2,3)==0 &&
     HistoryTools.Rank("Scores.Vmaf",95,90,100)==.5 && HistoryTools.Rank("Scores.Ssim",1,1,1)==null,"color direction and neutral ties");
-var csv=HistoryTools.Csv([samples[0] with{Source="İş, \"test\"\r\n01"}],Enumerable.Repeat("col",19));
+var csv=HistoryTools.Csv([samples[0] with{Source="İş, \"test\"\r\n01"}],Enumerable.Repeat("col",22));
 Check(csv.Contains("\"İş, \"\"test\"\"\r\n01\""),"CSV Unicode quotes commas and embedded newline");
 Check(Insights.Smallest([Make(p1,0,0,95)],"VMAF",90)==null,"zero size guard");
 Check(Sampling.Fallback(6).Starts.Single()==0 && Sampling.Fallback(6).Length==6,"short sources");
@@ -416,7 +417,7 @@ Check(Insights.Knee(testrows.Select((x,i)=>x with {Scores=new(70+i,.8,34)}),"VMA
 Check(Insights.Smallest(testrows,"VMAF",95)==testrows[3]&&Insights.Smallest(testrows,"VMAF",99)==null,"smallest qualifying point");
 var tr=testrows[0] with{Source=@"C:\kayıtlar\Öğrenci.mkv",Build=@"C:\Tools\ffmpeg.exe",Scores=new(94.1,.94,40,81.5,89.5)};
 Check(!Insights.SameFootage(tr,testrows[0]) && !Insights.SameFootage(tr,tr with{Clip=new(1,1)}) && Insights.SameFootage(tr,tr with{Bytes=999}),"same footage check");
-var serialized=Insights.Text([tr,testrows[2]],Enumerable.Repeat("col",19));
+var serialized=Insights.Text([tr,testrows[2]],Enumerable.Repeat("col",22));
 Check(serialized.Split("\r\n")[1].StartsWith(tr.Source) && serialized.Contains("81.50\t89.50")&&serialized.Contains(tr.Build),"preserved TSV order, Unicode, tails, and paths");
 Check(tr.Metric("VMAF P5")==89.5 && tr.Metric("VMAF P1")==81.5,"tail metrics for recommendations");
 var targetFile=Path.GetTempFileName();

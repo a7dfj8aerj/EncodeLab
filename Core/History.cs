@@ -7,6 +7,7 @@ public record Entry(string RunId,DateTime When,string Source,string Build,Clip C
                     string FileName,long Bytes,double Seconds,Quality? Scores,int Jobs,int PlannedClips=1,string? Scorer=null,string? RelativeSample=null,string? RelativeSource=null,string? BuildVersion=null,string? EncodeCommand=null,bool Full=false,AudioPlan? Audio=null,bool HdrMetrics=false)
 {
     public double? Metric(string name)=>name switch {
+        MetricOptions.Name=>Scores?.Ssim2,"SSIMULACRA2 P1"=>Scores?.Ssim2P1,"SSIMULACRA2 P5"=>Scores?.Ssim2P5,
         "VMAF P1"=>Scores?.P1,"VMAF P5"=>Scores?.P5,"SSIM"=>Scores?.Ssim,"PSNR"=>Scores?.Psnr,_=>Scores?.Vmaf};
     [JsonIgnore] public double MiB=>Bytes/1048576d;
     [JsonIgnore] public string Stamp=>When.ToString("yyyy-MM-dd HH:mm:ss");

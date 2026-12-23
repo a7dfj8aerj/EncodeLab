@@ -69,7 +69,7 @@ public partial class MainWindow
         Candidates.ItemsSource=contest;
         contest.CollectionChanged+=(_,_)=>UpdateMatchAction();
         UpdateMatchAction();
-        PlotMetric.ItemsSource=MatchMetric.ItemsSource=new[]{"VMAF","SSIM","PSNR"};
+        PlotMetric.ItemsSource=MatchMetric.ItemsSource=MetricNames[..4];
         PlotMetric.SelectedIndex=MatchMetric.SelectedIndex=0;
         try{
             var state=WorkspaceState.Read(StatePath);

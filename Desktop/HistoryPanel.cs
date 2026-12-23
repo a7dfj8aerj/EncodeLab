@@ -14,7 +14,7 @@ namespace EncodeLab.Desktop;
 public partial class MainWindow
 {
     readonly DispatcherTimer fitTimer=new(DispatcherPriority.Background){Interval=TimeSpan.FromMilliseconds(130)};
-    static readonly string[] MetricNames=["VMAF","SSIM","PSNR","VMAF P1","VMAF P5"];
+    static readonly string[] MetricNames=["VMAF","SSIM","PSNR",MetricOptions.Name,"VMAF P1","VMAF P5","SSIMULACRA2 P5","SSIMULACRA2 P1"];
     void LoadHistoryPanel()
     {
         fitTimer.Tick+=(_,_)=>{fitTimer.Stop();FitNow();};
@@ -97,6 +97,7 @@ public partial class MainWindow
             var values=Insights.Fields(row);
             values[0]=row.FileLabel;
             sizes[16]=Math.Max(sizes[16],Width(row.SampleName));
+            for(int i=19;i<columns.Count;i++)sizes[i]=Math.Max(sizes[i],Width(values[i]));
             for(int i=0;i<14;i++)sizes[i]=Math.Max(sizes[i],Width(values[i]));
         }
         sizes[0]=Math.Max(115,sizes[0]);

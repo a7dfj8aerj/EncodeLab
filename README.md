@@ -21,6 +21,8 @@ For a first test, try a progressive SDR video with **libsvtav1**. Under **Speed 
 
 Click the sample name to review the picture. Choose **Apply selected** and check the output path. **Audio** copies all tracks by default. Select each track and choose **Encode** to convert it or **No audio** to omit it, then click **Start encode**.
 
+For SDR samples, open **Quality metrics** and enable **SSIMULACRA2** to add Mean, P5 and P1 to history. Both downloads include the CPU scorer. It is off by default. [Compare scores and view individual frames](GUIDE.md#ssimulacra2).
+
 ## Upgrading
 
 Close EncodeLab and copy the old `Settings` folder into the new installation before first launch. Alternatively, open **Sample history → Import list** and select the older history.jsonl. For moved samples, select a row and use **Relink folder**.

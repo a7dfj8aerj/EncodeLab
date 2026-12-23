@@ -1,3 +1,7 @@
+# EncodeLab 1.3.0 quality metrics
+
+Run Tests with FFmpeg and FFprobe paths followed by `--ssim2` and the scorer beside the Tests executable. The 12 metric checks passed locally with and without libvmaf. The main suite passed 268 checks with libvmaf. Windows packaging runs the metric checks with the release scorer.
+
 # EncodeLab 1.2.1 frame alignment checks
 
 Run the Tests project with the paths to FFmpeg and FFprobe followed by `--alignment`. For 23.976, 24, 25, 29.97 and 60 fps, decode a B-frame source from the beginning and compare the 22–24 second interval to the FFV1 reference and lossless samples by per-frame hashes. Expected counts are 48, 48, 50, 60 and 120. Compare x264 scores against both source and reference. Check timeline and cached scores for each frame. Verify both viewer inputs contain only video and saved samples retain their audio.

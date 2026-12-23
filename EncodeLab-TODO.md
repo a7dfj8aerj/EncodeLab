@@ -2,6 +2,17 @@
 
 Checked items are implemented. Open items track planned work and verification.
 
+## Planned improvements
+
+- [ ] Evaluate GPU scoring speed and accuracy against CPU results on an RTX 5080.
+
+## 1.3.0
+
+- [x] Add independent quality metric switches and bundle an optional CPU SSIMULACRA2 scorer for SDR in both Windows packages.
+- [x] Score aligned frames and cache results for Quality graph.
+- [x] Include SSIMULACRA2 Mean, P5 and P1 in history, filters, color scales and exports. Preserve negative scores.
+- [x] Support SSIMULACRA2 targets in Match quality and minimum-score recommendations.
+
 ## 1.2.1
 
 - [x] Use the same input trim for samples, FFV1 references and quality analysis. Avoid losing the final frame at fractional rates.

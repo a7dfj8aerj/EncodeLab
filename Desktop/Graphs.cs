@@ -47,12 +47,12 @@ public partial class MainWindow
         switchingPlot=true;
         try{
             string metric=PlotMetric.SelectedItem as string??"VMAF";
-            var names=BySize?MetricNames:MetricNames[..3];
+            var names=BySize?MetricNames:MetricNames[..4];
             PlotMetric.ItemsSource=names;
             PlotMetric.SelectedItem=names.Contains(metric)?metric:"VMAF";
             FloorPanel.Visibility=BySize?Visibility.Visible:Visibility.Collapsed;
             PlotFloor.Text=PlotMetric.SelectedItem as string==ScoreName?Threshold.Text:(PlotMetric.SelectedItem as string) switch{
-                "PSNR"=>"38","SSIM"=>"0.98","VMAF P1"=>"85","VMAF P5"=>"90",_=>"95"};
+                "PSNR"=>"38","SSIM"=>"0.98","VMAF P1"=>"85","VMAF P5"=>"90",MetricOptions.Name or "SSIMULACRA2 P1" or "SSIMULACRA2 P5"=>"80",_=>"95"};
         }finally{switchingPlot=false;}
         ResetCurve();RefreshButtons();
     }
@@ -74,6 +74,11 @@ public partial class MainWindow
         if(PlotWarning.Visibility==Visibility.Visible)PlotWarning.Text+="   ·   "+message;
         else { PlotWarning.Text=message; PlotWarning.Visibility=Visibility.Visible; }
     }
+    string GraphMetric=>plotted.StartsWith(MetricOptions.Name)?MetricOptions.Name:plotted.StartsWith("VMAF")?"VMAF":plotted;
+    string LegendScores(Entry r){
+        string[] suffixes=GraphMetric is "VMAF" or MetricOptions.Name?[""," P5"," P1"]:[""];
+        return string.Join(" / ",suffixes.Select(s=>(s==""?GraphMetric:s.Trim())+" "+(r.Metric(GraphMetric+s)?.ToString("G6")??"—")));
+    }
     static string Label(Entry r)=>$"{r.Profile.Encoder}  /  {r.Profile.Preset}";
     static string DescribeSample(Entry r)=>$"{r.Source}\n{r.Interval}   {Label(r)}   {r.Setting}   {r.Profile.Extra}\n{r.Build}\n{r.Stamp}";
     async void MakePlot(object sender,RoutedEventArgs e)
@@ -84,6 +89,7 @@ public partial class MainWindow
         plotted=(string)PlotMetric.SelectedItem;
         if(anchors.Any(r=>r.HdrMetrics)){
             if(anchors.Any(r=>!r.HdrMetrics)){Warning(T("OnlySame"));return;}
+            if(plotted.StartsWith(MetricOptions.Name)){Warning(T("Ssim2Sdr"));return;}
             Warning(T("HdrReady"));
         }
         if(BySize){SizePlot(anchors);return;}
@@ -132,7 +138,7 @@ public partial class MainWindow
     void SizePlot(Entry[] selected)
     {
         if(!double.TryParse(PlotFloor.Text.Replace(',','.'),NumberStyles.Float,CultureInfo.InvariantCulture,out var threshold)||
-           !double.IsFinite(threshold)||threshold<0||plotted=="SSIM"&&threshold>1||plotted.StartsWith("VMAF")&&threshold>100)
+           !MetricOptions.ValidTarget(plotted,threshold))
         {Warning(T("ScoreInput"));return;}
         goal=threshold;
         var anchor=selected[0];
@@ -171,23 +177,23 @@ public partial class MainWindow
             }else{
                 t.ScoreText.Text=$"{T("Average")} {t.Values.Average(p=>p.Score):G6}   ·   {T("Weakest")} {t.Values.Min(v=>v.Score):G6}";
             }
-            var toggle=new CheckBox{IsChecked=true,Content=new TextBlock{Foreground=Brushes.White,Text=string.Join("\n",t.Samples.Select(r=>(BySize?r.Setting+" · ":"")+string.Join(" / ",new[]{"VMAF","VMAF P1","VMAF P5"}.Select(m=>m.Replace("VMAF ","")+" "+(r.Metric(m)?.ToString("F2")??"—"))))),TextWrapping=TextWrapping.Wrap}};
+            var toggle=new CheckBox{IsChecked=true,Content=new TextBlock{Foreground=Brushes.White,Text=string.Join("\n",t.Samples.Select(r=>(BySize?r.Setting+" · ":"")+LegendScores(r))),TextWrapping=TextWrapping.Wrap}};
             toggle.Click+=(_,_)=>{if(toggle.IsChecked==true)hidden.Remove(t);else hidden.Add(t);DrawCurve();};
             item.Children.Add(toggle);
             if(BySize&&t.Samples.Length>1){
                 toggle.Content=T("ClipAll");toggle.Foreground=Brushes.White;
                 foreach(var r in t.Samples){
                     var point=new CheckBox{IsChecked=true,Content=new TextBlock{Foreground=Brushes.White,TextWrapping=TextWrapping.Wrap,
-                        Text=r.Setting+" · "+string.Join(" / ",new[]{"VMAF","VMAF P1","VMAF P5"}.Select(m=>m.Replace("VMAF ","")+" "+(r.Metric(m)?.ToString("F2")??"—")))}};
+                        Text=r.Setting+" · "+LegendScores(r)}};
                     point.Click+=(_,_)=>{if(point.IsChecked==true)hiddenPoints.Remove(r);else hiddenPoints.Add(r);DrawCurve();};
                     item.Children.Add(point);
                 }
             }
             foreach(var row in t.Samples){
-                var lowest=new TextBlock{Foreground=Brushes.White,FontSize=12,Text=T("MinVmaf")+" —",TextWrapping=TextWrapping.Wrap};
+                var lowest=new TextBlock{Foreground=Brushes.White,FontSize=12,Text=T("Weakest")+" "+GraphMetric+" —",TextWrapping=TextWrapping.Wrap};
                 if(BySize&&t.Samples.Length>1)item.Children.Insert(item.Children.IndexOf(toggle)+2+Array.IndexOf(t.Samples,row)*2,lowest);
                 else item.Children.Add(lowest);
-                _=ShowMinimum(row,lowest,!BySize&&plotted=="VMAF"?t.Values:null);
+                _=ShowMinimum(row,lowest,!BySize?t.Values:null,GraphMetric);
             }
             item.Children.Add(t.ScoreText);Legend.Children.Add(item);
         }
@@ -215,14 +221,14 @@ public partial class MainWindow
         var time=TimeSpan.FromSeconds(seconds);
         return $"{(long)time.TotalHours:00}:{time.Minutes:00}:{time.Seconds:00}.{time.Milliseconds:000}";
     }
-    async Task ShowMinimum(Entry row,TextBlock text,PointScore[]? values){
+    async Task ShowMinimum(Entry row,TextBlock text,PointScore[]? values,string metric){
         var pair=tools;
-        if(values==null&&pair!=null)values=await Task.Run(()=>FrameCache.Read(pair,row,"VMAF"));
+        if(values==null&&pair!=null)values=await Task.Run(()=>FrameCache.Read(pair,row,metric));
         if(values is not {Length:>0})return;
         var index=Enumerable.Range(0,values.Length).MinBy(i=>values[i].Score);
         var low=values[index];
         if(!double.IsFinite(low.Time)||Math.Abs(low.Time)>1e10)return;
-        text.Text=$"{T("MinVmaf")} {low.Score:F2} ({T("FrameIndex")} {index+1}, {FrameClock(low.Time)})";
+        text.Text=$"{T("Weakest")} {metric} {low.Score:G6} ({T("FrameIndex")} {index+1}, {FrameClock(low.Time)})";
     }
     void ResizePlot(object sender,SizeChangedEventArgs e)=>DrawCurve();
     double X(double x)=>chartLeft+(x-xMin)*chartWidth/(xMax-xMin);
@@ -310,7 +316,7 @@ public partial class MainWindow
             Move(trace.Cursor,X(v[lo].Time),Y(v[lo].Score));
         }
         var visible=traces.Where(t=>!hidden.Contains(t)).ToList();
-        var ranked=plotted=="VMAF"?visible.OrderByDescending(t=>hovered.GetValueOrDefault(t,double.NegativeInfinity)).ToList():visible;
+        var ranked=plotted is "VMAF" or MetricOptions.Name?visible.OrderByDescending(t=>hovered.GetValueOrDefault(t,double.NegativeInfinity)).ToList():visible;
         Chart.ToolTip=string.Join("\n",ranked.Select(t=>t.Label+"  "+t.ScoreText.Text));
         if(visible.FirstOrDefault(t=>t.ScoreText.Text!="—") is {} first)Readout.Text=first.ScoreText.Text+"   |   "+chartSummary;
     }

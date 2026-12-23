@@ -4,3 +4,4 @@ dist/
 Settings/
 Tools/*.exe
 *.partial.mkv
+Metrics/target/

@@ -38,14 +38,15 @@ public static class FrameCache
             File.Move(temp,path,true);
         }finally{File.Delete(temp);}
     }
-    public static async Task Capture(Tools tools,string source,string sample,Clip clip,string dir,CancellationToken token){
+    public static async Task Capture(Tools tools,string source,string sample,Clip clip,string dir,CancellationToken token,MetricOptions options,List<double> ssim2){
         var stamps=new List<double>();
         await Engine.Run(tools.FFprobe,["-v","error","-select_streams","V:0","-show_packets","-show_entries","packet=pts_time","-of","csv=p=0",sample],
             token,progress:line=>{if(double.TryParse(line.Split(',')[0],NumberStyles.Float,CultureInfo.InvariantCulture,out var t))stamps.Add(t);}).ConfigureAwait(false);
         var times=stamps.Order().ToArray();
-        foreach(var metric in new[]{"SSIM","PSNR","VMAF"}){
+        foreach(var metric in options.Names()){
             double[] values;
-            if(metric=="VMAF"){
+            if(metric==MetricOptions.Name)values=ssim2.ToArray();
+            else if(metric=="VMAF"){
                 if(!tools.Vmaf)continue;
                 using var json=JsonDocument.Parse(File.ReadAllText(Path.Combine(dir,"scores.json")));
                 values=json.RootElement.GetProperty("frames").EnumerateArray().Select(f=>f.GetProperty("metrics").GetProperty("vmaf").GetDouble()).ToArray();

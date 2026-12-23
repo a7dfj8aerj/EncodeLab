@@ -10,6 +10,14 @@ Use **Export data** in Quality graph to save the displayed series as CSV or JSON
 Hardware marks are from [Simple Icons 13.21.0](https://github.com/simple-icons/simple-icons/tree/13.21.0). Trademarks belong to their owners.
 
 
+## SSIMULACRA2
+
+Open an SDR source and select **Quality metrics** → **SSIMULACRA2**. Keep encodelab-ssim2.exe beside EncodeLab.exe. Both Windows packages include it. The app remembers each metric switch. Leave SSIMULACRA2 off to save CPU time and memory, especially with parallel 4K jobs.
+
+Run **Test current** or **Test batch**. Higher scores indicate a closer match. Scores can be negative. Set a separate target from VMAF. Mean averages the frames, while P5 and P1 show the fifth and first percentiles. A dash means no measurement. Filter or export these columns like other numeric results.
+
+Right-click selected samples and plot **SSIMULACRA2** to inspect dips. Keep frame cache files with the samples to reuse them after restart. Choosing SSIMULACRA2 in **Match quality** requests that measurement even when it is off for normal samples. HDR scoring skips this metric.
+
 ## Profiles and options
 
 Save the current encoder, preset and quality under a descriptive name. Load a profile to reuse it. Advanced options depend on the FFmpeg build.
@@ -40,7 +48,7 @@ Details starts enabled. Benchmark uses the same hardware checks as the main enco
 - Drop a trusted ffmpeg.exe, MediaInfo.exe or video-compare.exe to configure it. Keep ffprobe.exe beside FFmpeg. EncodeLab checks the application folder, Tools and the selected FFmpeg folder for missing programs.
 - **Supported only** starts checked. Uncheck it before applying a saved profile for an encoder omitted by the device scan.
 - Use the Video encoder and Preset header filters alongside Clip. Columns can reveal the FFmpeg location, version and command. The command records the temporary filename used before the final rename. Exports include these fields and may contain private paths.
-- The graph legend shows the lowest cached VMAF, its one-based sample frame and time. A dash indicates unavailable frame data. Use **Show legend** to reclaim the space. Zoom in before dragging the slider.
+- The graph legend shows the lowest cached score for the selected metric, its one-based sample frame and time. A dash indicates unavailable frame data. Use **Show legend** to reclaim the space. Zoom in before dragging the slider.
 - Windows uses per-monitor DPI scaling. Moving the window between displays refreshes the plot and automatic column measurements.
 
 ## New in 0.7.0
@@ -139,7 +147,7 @@ Successful full encodes appear in Sample history with total file size. Measureme
 
 In **Sample history**, select the rows to compare. Open **Quality graph**, choose a mode and metric, then click **Plot selected**.
 
-- **Quality over time** overlays VMAF, SSIM or PSNR for selected samples. Move the pointer across the plot to see each score in the legend. Matching clips use source timestamps. Different sources or intervals trigger a warning and use time relative to each clip start. New samples save frame scores and times beside each MKV in .el-*.dat files. Keep these files with the sample. If the chosen curve is missing or stale, confirm a one-time measurement. Zoom around the pointer with the wheel, drag or use the slider to pan, and use Reset view to return to the full range. Toggle samples in the legend without rescoring.
+- **Quality over time** overlays VMAF, SSIM, PSNR or SSIMULACRA2 for selected samples. Move the pointer across the plot to see each score in the legend. Matching clips use source timestamps. Different sources or intervals trigger a warning and use time relative to each clip start. New samples save frame scores and times beside each MKV in .el-*.dat files. Keep these files with the sample. If the chosen curve is missing or stale, confirm a one-time measurement. Zoom around the pointer with the wheel, drag or use the slider to pan, and use Reset view to return to the full range. Toggle samples in the legend without rescoring.
 - **Quality vs Size** uses stored results. Select one row to include all filtered results for that source path, start and duration. Select several rows from the same clip to compare just those rows. Each curve groups matching encoder, preset, options and builds. Hover over a point to inspect its setting, score, size and encoding time. Missing and nonfinite scores are omitted.
 - **Quality vs Bitrate** uses the same results with estimated kilobits per second calculated from sample bytes and clip duration. New Test batch and Test current results count video payload bytes. Older history retains the original container sizes.
 - The gold ring marks the smallest sample meeting the chosen floor on this clip. **Recommend** checks every planned clip by default. A gold diamond estimates where increasing file size gives diminishing quality gains. This requires at least four distinct quality settings with increasing size and quality and a clear bend. Try CRF 21, 24, 27, 30 and 33 on a single preset. A straight or sparse curve can have no marker.
@@ -190,9 +198,11 @@ Open **Encoder details → Benchmark…**. Select an encoder available in the ac
 
 ## Build and tests
 
-Use the .NET 10 SDK in the source folder.
+Use the .NET 10 SDK in the source folder. To include the scorer, install stable Rust with the MSVC toolchain and Visual Studio C++ build tools.
 
     dotnet publish Desktop -c Release -r win-x64 --self-contained true -o dist
+    cargo build --manifest-path Metrics/Cargo.toml --release --locked
+    Copy-Item Metrics/target/release/encodelab-ssim2.exe,Metrics/NOTICES.txt dist
     dotnet run --project Tests -- ffmpeg ffprobe
 
 To test report capture, append --mediainfo followed by the full path to the MediaInfo CLI executable. For PE detection append --gui-image followed by the path to the published EncodeLab.exe.

@@ -15,7 +15,7 @@ public record Source(string Path, double Seconds, string Codec, int Width, int H
 }
 public record Profile(string Encoder, string Preset, int Crf,string Extra="",string VideoMode="Auto");
 public record Clip(int Start, int Length);
-public record Quality(double? Vmaf, double Ssim, double Psnr,double? P1=null,double? P5=null);
+public record Quality(double? Vmaf, double? Ssim, double? Psnr,double? P1=null,double? P5=null,double? Ssim2=null,double? Ssim2P1=null,double? Ssim2P5=null);
 public record Tools(string FFmpeg, string FFprobe, string[] Encoders, bool Vmaf){ public string? Version {get;init;} public string[] AudioEncoders {get;init;}=[]; }
 
 public static class Engine
@@ -162,30 +162,59 @@ public static class Engine
     // Compare the decoded frames in display order. A common synthetic timebase
     // prevents the Matroska millisecond rounding from shifting matches.
     public static async Task<Quality> Score(Tools tools,Source src,Clip clip,string sample,
-        CancellationToken token,IProgress<string>? log=null,QualityProgress? progress=null)
+        CancellationToken token,IProgress<string>? log=null,QualityProgress? progress=null,MetricOptions? metrics=null)
     {
         if(!src.CanMeasure&&!src.HdrReady&&!HdrTags.CanExtract(src)) throw new InvalidDataException("Unsupported");
-        string[] names=tools.Vmaf ? ["ssim","psnr","libvmaf"] : ["ssim","psnr"];
-        bool hdr=src.Hdr;
-        if(hdr&&!tools.Vmaf) names=["ssim","psnr"];
-        string Split(string stream,string key) =>
-            $"[{stream}:V:0]settb=1/25,setpts=N,split={names.Length}"+
-            string.Concat(names.Select(n=>"["+key+n+"]"));
-        var graph=Split("0","a")+";"+Split("1","b")+";"+
-            (hdr&&tools.Vmaf?$"[alibvmaf]{HdrTags.Tone}[atone];[blibvmaf]{HdrTags.Tone}[btone];":"")+
-            string.Join(";",names.Select(n=>(hdr&&n=="libvmaf"?"[atone][btone]":$"[a{n}][b{n}]")+$"{n}=shortest=1"+(n=="libvmaf"?":log_fmt=json:log_path=scores.json":":stats_file="+n+".txt")+$"[{n}]"));
-        List<string> args=["-hide_banner","-nostdin","-nostats","-i",sample,..ClipInput(clip),"-i",src.Path,"-filter_complex",graph];
-        if(progress!=null)args.InsertRange(1,["-progress","pipe:1"]);
-        foreach(string n in names) args.AddRange(["-map","["+n+"]"]);
-        args.AddRange(["-f","null","-"]);
+        var options=(metrics??new MetricOptions()).Supported(tools,src.Hdr);
+        if(!options.Any)throw new InvalidDataException("NoScores");
+        string[] names=[..(options.Ssim?new[]{"ssim"}:[]),..(options.Psnr?new[]{"psnr"}:[]),..(options.Vmaf?new[]{"libvmaf"}:[])];
+        var outputs=options.Ssim2?names.Append("rgb").ToArray():names;
+        string Split(int stream,string key) =>
+            $"[{stream}:V:0]settb=1/25,setpts=N,split={outputs.Length}"+
+            string.Concat(outputs.Select(n=>"["+key+n+"]"));
+        var filters=new List<string>{Split(0,"a"),Split(1,"b")};
+        foreach(var n in names){
+            var inputs=$"[a{n}][b{n}]";
+            if(src.Hdr && n=="libvmaf"){
+                filters.Add($"[alibvmaf]{HdrTags.Tone}[atone]");
+                filters.Add($"[blibvmaf]{HdrTags.Tone}[btone]");
+                inputs="[atone][btone]";
+            }
+            var stats=n=="libvmaf"?"log_fmt=json:log_path=scores.json":"stats_file="+n+".txt";
+            filters.Add($"{inputs}{n}=shortest=1:{stats}[{n}]");
+        }
+        if(options.Ssim2){
+            if(!MetricOptions.Available)throw new InvalidDataException("NeedSsim2");
+            // Convert each side separately before stacking, with the reference first.
+            filters.Add("[brgb]format=rgb48be[original]");
+            filters.Add("[argb]format=rgb48be[encoded]");
+            filters.Add("[original][encoded]vstack=shortest=1[pair]");
+        }
+        List<string> args=["-hide_banner","-nostdin","-nostats","-i",sample,..ClipInput(clip),"-i",src.Path,"-filter_complex",string.Join(";",filters)];
+        if(progress!=null&&!options.Ssim2)args.InsertRange(1,["-progress","pipe:1"]);
+        foreach(string n in names)args.AddRange(["-map","["+n+"]"]);
+        if(names.Length>0)args.AddRange(["-f","null","-"]);
+        if(options.Ssim2)args.AddRange(["-map","[pair]","-fps_mode","passthrough","-c:v","ppm","-pix_fmt","rgb48be","-f","image2pipe","pipe:1"]);
+        var values=new List<double>();
+        void ReadFrame(string line){
+            if(!double.TryParse(line,NumberStyles.Float,Inv,out double value)||!double.IsFinite(value))value=double.NaN;
+            values.Add(value);
+            progress?.Accept("frame="+values.Count);
+            progress?.Accept("progress=continue");
+        }
         string result;
         (double? P1,double? P5) tail=(null,null);
         var dir=Directory.CreateTempSubdirectory("EncodeLab-score-");
         try{
-            result=await Run(tools.FFmpeg,args.ToArray(),token,log,progress==null?null:progress.Accept,folder:dir.FullName).ConfigureAwait(false);
-            try{await FrameCache.Capture(tools,src.Path,sample,clip,dir!.FullName,token).ConfigureAwait(false);}
+            if(options.Ssim2){
+                result=await Run(MetricOptions.Helper,[tools.FFmpeg,..args],token,log,ReadFrame,dir.FullName).ConfigureAwait(false);
+                if(values.Count==0||values.Any(v=>!double.IsFinite(v)))throw new InvalidDataException("Metric");
+                progress?.Accept("frame="+values.Count);
+                progress?.Accept("progress=end");
+            }else result=await Run(tools.FFmpeg,args.ToArray(),token,log,progress==null?null:progress.Accept,folder:dir.FullName).ConfigureAwait(false);
+            try{await FrameCache.Capture(tools,src.Path,sample,clip,dir!.FullName,token,options,values).ConfigureAwait(false);}
             catch(Exception error) when(error is not OperationCanceledException){log?.Report(error.Message);}
-            if(tools.Vmaf){
+            if(options.Vmaf){
                 try{tail=await Insights.ReadTail(Path.Combine(dir.FullName,"scores.json"),token).ConfigureAwait(false);}
                 catch(Exception ex) when(ex is IOException or JsonException){log?.Report(ex.Message);}
             }
@@ -196,6 +225,8 @@ public static class Engine
             if(!match.Success) throw new InvalidDataException("Metric");
             return match.Groups[1].Value=="inf" ? double.PositiveInfinity : double.Parse(match.Groups[1].Value,Inv);
         }
-        return new(tools.Vmaf ? Read("VMAF score:") : null,Read("All:"),Read("average:"),tail.P1,tail.P5);
+        var lower=Insights.LowerTail(values);
+        return new(options.Vmaf?Read("VMAF score:"):null,options.Ssim?Read("All:"):null,options.Psnr?Read("average:"):null,
+            tail.P1,tail.P5,values.Count>0?values.Average():null,lower.P1,lower.P5);
     }
 }

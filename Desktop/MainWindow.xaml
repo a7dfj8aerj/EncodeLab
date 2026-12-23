@@ -1,5 +1,5 @@
 <Window xmlns:local="clr-namespace:EncodeLab.Desktop" x:Class="EncodeLab.Desktop.MainWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
- xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="EncodeLab   ·   1.2.1" Icon="Assets/EncodeLab.ico"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="EncodeLab   ·   1.3.0" Icon="Assets/EncodeLab.ico"
  Width="1160" Height="890" MinWidth="960" MinHeight="650" WindowStartupLocation="CenterScreen"
  UseLayoutRounding="True" FontFamily="Segoe UI" FontSize="14" AllowDrop="True"
  PreviewDragOver="Dragging" Drop="Dropped" Closing="ClosingWindow" Loaded="OnLoaded">
@@ -132,7 +132,7 @@
       <Path Fill="#102C3A" Data="M0,0 L11,8 0,16 Z M13,0 H16 V16 H13 Z" HorizontalAlignment="Center" VerticalAlignment="Center"/>
      </Border>
      <TextBlock Text="EncodeLab" FontWeight="SemiBold" FontSize="21" Margin="10,0" VerticalAlignment="Center"/>
-     <TextBlock Text="1.2.1" Opacity=".65" VerticalAlignment="Center"/>
+     <TextBlock Text="1.3.0" Opacity=".65" VerticalAlignment="Center"/>
     </StackPanel>
    </DockPanel>
    </DockPanel>
@@ -186,7 +186,7 @@
     <Border Style="{StaticResource Card}">
      <DockPanel>
       <StackPanel DockPanel.Dock="Right" VerticalAlignment="Center" MaxWidth="315">
-       <TextBlock Text="{DynamicResource Metrics}" Style="{StaticResource Label}"/>
+       <Button x:Name="MetricSetup" Click="ChooseMetrics" HorizontalAlignment="Left" Content="{DynamicResource MetricsMenu}" ToolTip="{DynamicResource MetricsHint}" Padding="7,2" Margin="0,0,0,3"/>
        <TextBlock x:Name="Capabilities" FontSize="13" TextWrapping="Wrap"/>
       </StackPanel>
       <ComboBox DockPanel.Dock="Right" x:Name="HdrChoice" Width="175" Visibility="Collapsed" VerticalAlignment="Center" SelectionChanged="SettingChanged" ToolTip="{DynamicResource HdrHint}">
@@ -305,7 +305,7 @@
         <CheckBox x:Name="ColorToggle" Content="{DynamicResource ColorScale}" DockPanel.Dock="Right" Margin="8,0" VerticalAlignment="Center" Checked="ColorChanged" Unchecked="ColorChanged"/>
         <Button x:Name="HistoryColumns" DockPanel.Dock="Right" ToolTipService.ShowOnDisabled="True" ToolTip="{DynamicResource HelpEditColumns}" Click="EditColumns" Content="{DynamicResource Columns}"/>
         <CheckBox x:Name="FitColumns" ToolTip="{DynamicResource HelpFit}" Content="{DynamicResource AutoColumns}" DockPanel.Dock="Right" Margin="10,0,4,0" VerticalAlignment="Center" Checked="ChangeFit" Unchecked="ChangeFit"/>
-        <ComboBox x:Name="Metric" DockPanel.Dock="Right" Width="113" Margin="8,0" SelectionChanged="MetricChanged" ToolTip="{DynamicResource MetricTip}"/>
+        <ComboBox x:Name="Metric" DockPanel.Dock="Right" Width="155" Margin="8,0" SelectionChanged="MetricChanged" ToolTip="{DynamicResource MetricTip}"/>
         <TextBlock DockPanel.Dock="Left" Foreground="{DynamicResource BodyInk}" Text="{DynamicResource Search}" VerticalAlignment="Center" Margin="0,0,8,0"/>
         <Button x:Name="ClearFilters" Content="×" ToolTip="{DynamicResource ClearFilters}" DockPanel.Dock="Right" Padding="6,1" ToolTipService.ShowOnDisabled="True" Click="ClearAllFilters" Visibility="Collapsed"/>
         <TextBox x:Name="SearchBox" TextChanged="SearchChanged" ToolTip="{DynamicResource SearchTip}"/>
@@ -343,6 +343,9 @@
          <DataGridTextColumn Binding="{Binding SampleName}" SortMemberPath="SampleName" Width="165" ElementStyle="{StaticResource SampleLink}"/>
          <DataGridTextColumn Binding="{Binding BuildVersion, TargetNullValue=—}" SortMemberPath="BuildVersion" Width="185" ElementStyle="{StaticResource CellText}"/>
          <DataGridTextColumn Binding="{Binding EncodeCommand, TargetNullValue=—}" SortMemberPath="EncodeCommand" Width="420" ElementStyle="{StaticResource CellText}"/>
+         <DataGridTextColumn Binding="{Binding Scores.Ssim2,StringFormat=F2,FallbackValue=—,TargetNullValue=—}" SortMemberPath="Scores.Ssim2" Width="165" ElementStyle="{StaticResource CellText}"/>
+         <DataGridTextColumn Binding="{Binding Scores.Ssim2P5,StringFormat=F2,FallbackValue=—,TargetNullValue=—}" SortMemberPath="Scores.Ssim2P5" Width="165" ElementStyle="{StaticResource CellText}"/>
+         <DataGridTextColumn Binding="{Binding Scores.Ssim2P1,StringFormat=F2,FallbackValue=—,TargetNullValue=—}" SortMemberPath="Scores.Ssim2P1" Width="165" ElementStyle="{StaticResource CellText}"/>
         </DataGrid.Columns>
        </DataGrid>
       </DockPanel>
@@ -410,7 +413,7 @@
          <Button DockPanel.Dock="Right" x:Name="MatchAction" ToolTipService.ShowOnDisabled="True" ToolTip="{DynamicResource HelpRunMatch}" Click="RunMatch" Style="{StaticResource Primary}"/>
          <Button Content="{DynamicResource AddCandidate}" ToolTipService.ShowOnDisabled="True" ToolTip="{DynamicResource HelpAddCandidate}" Click="AddCandidate" Margin="0,0,8,0"/>
          <Button Content="{DynamicResource Remove}" ToolTipService.ShowOnDisabled="True" ToolTip="{DynamicResource HelpRemoveCandidate}" Click="RemoveCandidate" Margin="0,0,20,0"/>
-         <ComboBox Width="105" x:Name="MatchMetric" SelectionChanged="MatchMetricChanged"/>
+         <ComboBox Width="155" x:Name="MatchMetric" SelectionChanged="MatchMetricChanged"/>
          <TextBlock Foreground="{DynamicResource BodyInk}" Text="{DynamicResource Target}" VerticalAlignment="Center" Margin="10,0,6,0"/>
          <TextBox Width="75" x:Name="MatchTarget" HorizontalAlignment="Left"/>
         </DockPanel>
@@ -429,7 +432,7 @@
         <Button DockPanel.Dock="Right" Content="{DynamicResource ExportData}" ToolTipService.ShowOnDisabled="True" ToolTip="{DynamicResource HelpExportGraph}" Click="ExportGraph" Margin="6,0"/>
         <Button DockPanel.Dock="Right" x:Name="PlotButton" Content="{DynamicResource MakePlot}" Style="{StaticResource Primary}" ToolTipService.ShowOnDisabled="True" ToolTip="{DynamicResource HelpMakePlot}" Click="MakePlot"/>
         <ComboBox x:Name="PlotMode" ToolTip="{DynamicResource CacheTip}" Width="184" SelectionChanged="PlotOption"/>
-        <ComboBox x:Name="PlotMetric" Width="108" Margin="8,0" SelectionChanged="PlotOption"/>
+        <ComboBox x:Name="PlotMetric" Width="155" Margin="8,0" SelectionChanged="PlotOption"/>
         <StackPanel x:Name="FloorPanel" Orientation="Horizontal" Visibility="Collapsed">
          <TextBlock Foreground="{DynamicResource BodyInk}" Text="{DynamicResource Target}" VerticalAlignment="Center" Margin="4,0"/>
          <TextBox x:Name="PlotFloor" Width="65" Margin="0,0,10,0" TextChanged="FloorChanged"/>

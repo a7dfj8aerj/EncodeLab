@@ -24,7 +24,7 @@ public partial class MainWindow
     }
     void MatchMetricChanged(object sender,SelectionChangedEventArgs e)
     {
-        if(MatchTarget!=null)MatchTarget.Text=MatchMetric.SelectedIndex switch {1=>"0.98",2=>"38",_=>"95"};
+        if(MatchTarget!=null)MatchTarget.Text=MatchMetric.SelectedIndex switch {1=>"0.98",2=>"38",3=>"80",_=>"95"};
     }
     void AddCandidate(object sender,RoutedEventArgs e)=>Edit(()=>{
         if(tools==null||spec==null||source==null)throw new ArgumentException("NoSource");
@@ -52,7 +52,8 @@ public partial class MainWindow
             string metric=(string)MatchMetric.SelectedItem;
             if(metric=="VMAF"&&!scorer.Vmaf)throw new InvalidDataException("NoVmaf");
             if(!double.TryParse(MatchTarget.Text.Replace(',','.'),NumberStyles.Float,CultureInfo.InvariantCulture,out var floor)
-                || !double.IsFinite(floor)||floor<0||metric=="VMAF"&&floor>100||metric=="SSIM"&&floor>1)throw new ArgumentException("ScoreInput");
+                || !MetricOptions.ValidTarget(metric,floor))throw new ArgumentException("ScoreInput");
+            if(metric==MetricOptions.Name&&!MetricOptions.Available)throw new InvalidDataException("NeedSsim2");
             var clips=Clips();
             if(clips.Length>12||contest.Count>10)throw new ArgumentException("ManyCandidates");
             var dir=Path.GetDirectoryName(Output.Text.Trim());
@@ -84,7 +85,7 @@ public partial class MainWindow
                         timer.Stop();
                         Status.Text=T("Scoring")+"  "+label;
                         var progress=new QualityProgress(feed.Duration,feed.Latest?.Frame);
-                        var scores=await MeasureLive(progress,()=>Score(scorer,s,c,path,token,log,progress));
+                        var scores=await MeasureLive(progress,()=>Score(scorer,s,c,path,token,log,progress,Scoring.Include(metric)));
                         var item=new Entry(runId,when,s.Path,candidate.Tools.FFmpeg,c,p,path,new FileInfo(path).Length,
                             timer.Elapsed.TotalSeconds,scores,1,clips.Length,scorer.FFmpeg,BuildVersion:candidate.Tools.Version,EncodeCommand:command);
                         History.Append(Store,item);rows.Insert(0,item);

@@ -12,7 +12,7 @@ namespace EncodeLab.Desktop;
 
 public record Language(string language,string locale,Dictionary<string,string> strings);
 public record Preferences(string Locale="en-US",string Tool="",int Theme=0,string[]? Builds=null,string ComparePath="",string MediaInfoPath="",bool AutoFit=true,double[]? Widths=null,
-    string[]? HiddenHistory=null, string[]? HiddenBenchmark=null, double[]? BenchmarkWidths=null, bool ColorScale=false,int ColumnSchema=0);
+    string[]? HiddenHistory=null, string[]? HiddenBenchmark=null, double[]? BenchmarkWidths=null, bool ColorScale=false,int ColumnSchema=0,MetricOptions? Metrics=null);
 
 public partial class MainWindow : Window
 {
@@ -85,6 +85,8 @@ public partial class MainWindow : Window
         if(prefs.ColumnSchema<1&&prefs.HiddenHistory!=null)
             prefs=prefs with{HiddenHistory=prefs.HiddenHistory.Concat(["BuildVersion","EncodeCommand"]).Distinct().ToArray()};
         prefs=prefs with{ColumnSchema=1};
+        if(prefs.ColumnSchema<2)
+            prefs=prefs with{ColumnSchema=2,HiddenHistory=(prefs.HiddenHistory??["Build","BuildVersion","EncodeCommand"]).Concat(SsimFields).Distinct().ToArray()};
         InitializeColumns();
         LoadHistoryPanel();
         initializing=false;
@@ -145,7 +147,7 @@ public partial class MainWindow : Window
         MediaPickItem.Header=T("PickMedia");
         BenchmarkLanguage();
         GpuGrid.Columns[0].Header=T("Encoder");GpuGrid.Columns[1].Header=T("SupportState");GpuGrid.Columns[2].Header=T("ProbeDetails");
-        string[] keys=["Source","Interval","Encoder","PresetShort","Quality","MeanHeader","P1","P5","SsimHeader","PsnrHeader","Size","Elapsed","Jobs","When","Build","Path","SampleName","BuildVersion","EncodeCommand"];
+        string[] keys=["Source","Interval","Encoder","PresetShort","Quality","MeanHeader","P1","P5","SsimHeader","PsnrHeader","Size","Elapsed","Jobs","When","Build","Path","SampleName","BuildVersion","EncodeCommand","Ssim2Mean","Ssim2P5","Ssim2P1"];
         if(ready){
             int mode=PlotMode.SelectedIndex;
             PlotMode.ItemsSource=new[]{T("Timeline"),T("QualitySize"),T("QualityRate")};
@@ -161,7 +163,7 @@ public partial class MainWindow : Window
     void Describe()
     {
         Capabilities.Text=source?.Hdr==true?(source.HdrReady?T("HdrReady"):T("HdrBlocked")):Codec.SelectedItem as string=="prores_ks"?T("NoScores"):source is {CanMeasure:false}?T("Unsupported"):tools==null?"—":
-            (tools.Vmaf?"VMAF":T("NoVmaf"))+"  ·  SSIM  ·  PSNR";
+            MetricSummary(tools,false);
         if(source is not {} s) return;
         FileName.Text=Path.GetFileName(s.Path);
         FileName.ToolTip=s.Path+(s.Hdr?Environment.NewLine+s.Tags:"");
@@ -179,6 +181,7 @@ public partial class MainWindow : Window
     void RefreshButtons()
     {
         bool idle=current==null;
+        MetricSetup.IsEnabled=idle;
         AudioPane.IsEnabled=idle && source?.Audio>0; Toolbar.IsEnabled=HdrChoice.IsEnabled=idle;
         Options.IsEnabled=idle && spec!=null && source!=null;
         StartButton.IsEnabled=Options.IsEnabled && CanEncode();
@@ -267,7 +270,7 @@ public partial class MainWindow : Window
         Builds.ItemsSource=builds;Builds.SelectedItem=exe;
         changingBuild=false;
         prefs=prefs with {Tool=exe,Builds=builds};
-        Metric.SelectedIndex=pair.Vmaf?0:1;
+        Metric.SelectedItem=Scoring.Supported(pair,false).Names().FirstOrDefault()??(pair.Vmaf?"VMAF":"SSIM");
         PlotMetric.SelectedIndex=MatchMetric.SelectedIndex=Metric.SelectedIndex;
         SetupAudio(pair);Save();await FindTools(folder,false); Describe(); RefreshPlan();await ScanDevices(token,false);
         Log(exe+"   "+string.Join(", ",specs.Keys)+"   "+Capabilities.Text);
