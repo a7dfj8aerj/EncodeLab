@@ -2,6 +2,10 @@
 
 Checked items are implemented. Open items track planned work and verification.
 
+## 1.2.0
+
+- [x] Run Match quality with a single candidate and one or more clips. Show Find quality for one candidate and Compare for multiple candidates. Report the closest tested setting meeting the floor on every clip or explain when no setting qualifies.
+
 ## 1.1.0
 
 - [x] Center the tab help icon and prevent clipping.
@@ -141,8 +145,6 @@ Checked items are implemented. Open items track planned work and verification.
 ## Later
 
 - [ ] Expand Auto select with Quick (current 7-window limit), Balanced (30–60 windows, proposed default) and Deep (100–300 windows). Let users choose the clip count and show why each interval was selected. Use FFmpeg statistics to sample typical footage, high motion, fine detail, dark scenes, grain, low-motion dialogue candidates and rapid cuts. Avoid overlapping clips and reuse the same intervals across tests.
-
-- [ ] Clarify the intended **Match quality** workflow with a concrete example of the input, target and expected result before redesigning it.
 
 ## 0.6.0 preview
 

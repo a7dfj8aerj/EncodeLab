@@ -257,6 +257,12 @@ Check(additions.Length==3 && additions.All(c=>c.Min==24 && c.Max==30),"one candi
 Check(HistoryTools.NewCandidates(tool,grid,additions).Length==0,"skip duplicate candidates");
 try{HistoryTools.NewCandidates(tool,grid,Enumerable.Repeat(new Candidate(tool,p1,20,22),8));throw new Exception("candidate overflow");}
 catch(ArgumentException){Check(true,"reject entire oversized addition");}
+var solo=new Candidate(tool,p1,20,35);
+Task<Entry> Simulate(Profile p,Clip c)=>Task.FromResult(Make(p,c.Start,1024,125-p.Crf-c.Start));
+var found=await Matcher.Find(solo,[new Clip(0,1)],"VMAF",95,Simulate,ct);
+Check(found is {Minimum:95,Settings.Crf:30,Seconds:1} && found.MiB>0,"single clip finds closest passing VMAF");
+Check((await Matcher.Find(solo,[new Clip(0,1),new Clip(8,1)],"VMAF",95,Simulate,ct))?.Settings.Crf==22,"single candidate respects weakest clip");
+Check(await Matcher.Find(solo with {Min=31},[new Clip(0,1)],"VMAF",95,Simulate,ct)==null,"unreachable VMAF target");
 var rangeFloor=new Bounds(95,null);
 var sizeCeiling=new Bounds(null,3);
 Check(rangeFloor.Includes(95)&&sizeCeiling.Includes(3)&&!rangeFloor.Includes(null)&&!sizeCeiling.Includes(3.001),"inclusive bounds and missing values");
@@ -297,6 +303,15 @@ try {
         Check(analysisProgress.TotalFrames==25 && analysisProgress.Latest is {Frame:25,Fraction:1,Speed:>0},metric+" timeline measurement progress");
         if(metric=="VMAF"){var measured=await Score(tool,source,clip,sample,ct);var tail=Insights.LowerTail(points.Select(p=>p.Score));Check(measured.P1==tail.P1&&measured.P5==tail.P5,"same-pass tails match independent timeline");}
         Check(points.Length==25 && points[0].Time==1 && Math.Abs(points[^1].Time-1.96)<.001 && points.All(x=>x.Score>0),metric+" real frame timeline");
+    }
+    if(tool.Vmaf){
+        var vmafCandidate=new Candidate(tool,new("libx264","ultrafast",18),1,35);
+        var bestVmaf=await Matcher.Find(vmafCandidate,[clip],"VMAF",95,async(p,c)=>{
+            var output=Path.Combine(temp.FullName,"vmaf-"+Plan.Filename(path,p,c));
+            await Encode(tool,source,p,c,output,ct);
+            return entry with {FileName=output,Profile=p,Bytes=new FileInfo(output).Length,Scores=await Score(tool,source,c,output,ct)};
+        },ct);
+        Check(bestVmaf is {Minimum:>=95,MiB:>0},"single candidate real VMAF 95 search");
     }
     foreach(var codec in new[]{"libx264","libx265"}){
         var candidate=new Candidate(tool,new(codec,"ultrafast",24),23,26);

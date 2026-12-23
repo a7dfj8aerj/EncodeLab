@@ -16,6 +16,12 @@ namespace EncodeLab.Desktop;
 public partial class MainWindow
 {
     readonly ObservableCollection<Candidate> contest=new();
+    void UpdateMatchAction()
+    {
+        MatchAction.IsEnabled=contest.Count>0;
+        MatchAction.SetResourceReference(ContentControl.ContentProperty,contest.Count>1?"RunMatch":"FindQuality");
+        MatchAction.SetResourceReference(FrameworkElement.ToolTipProperty,contest.Count==0?"NeedCandidate":"HelpRunMatch");
+    }
     void MatchMetricChanged(object sender,SelectionChangedEventArgs e)
     {
         if(MatchTarget!=null)MatchTarget.Text=MatchMetric.SelectedIndex switch {1=>"0.98",2=>"38",_=>"95"};
@@ -40,7 +46,7 @@ public partial class MainWindow
     async void RunMatch(object sender,RoutedEventArgs e)
     {
         await Work("Working",async token=>{
-            if(contest.Count<2)throw new ArgumentException("Two");
+            if(contest.Count==0)throw new ArgumentException("NeedCandidate");
             if(source is not {CanMeasure:true} s || tools==null)throw new ArgumentException("MatchSDR");
             var scorer=tools;
             string metric=(string)MatchMetric.SelectedItem;
@@ -84,7 +90,7 @@ public partial class MainWindow
                         History.Append(Store,item);rows.Insert(0,item);
                         return item;
                     },token);
-                    if(best==null)Report.AppendText(T("NoMatch")+"\n");
+                    if(best==null)Report.AppendText(T("MatchUnreached")+"\n");
                     else{
                         string label=best.Minimum-floor<=(metric=="SSIM"?.002:metric=="PSNR"?.25:.5)?T("InBand"):T("Above");
                         Report.AppendText($"{label}  ·  {best.Weakest.Setting}  ·  {T("Weakest")} {best.Minimum:G6}  ·  {T("Average")} {best.Mean:G6}  ·  {best.MiB:N3} MiB  ·  {best.Seconds:N2} s\n");

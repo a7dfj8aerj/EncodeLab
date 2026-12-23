@@ -115,6 +115,15 @@ public partial class MainWindow
         try
         {
             if(Icon==null)throw new Exception("Window icon missing");
+            if(MatchAction.IsEnabled)throw new Exception("Empty quality search");
+            var single=new Candidate(new Tools("ffmpeg","ffprobe",[],true),new Profile("libsvtav1","4",27),20,35);
+            contest.Add(single);
+            if(!MatchAction.IsEnabled || !Equals(MatchAction.Content,T("FindQuality")))throw new Exception("Single quality search");
+            contest.Add(single with {Profile=single.Profile with {Preset="5"}});
+            if(!Equals(MatchAction.Content,T("RunMatch")))throw new Exception("Compare candidates");
+            contest.RemoveAt(1);
+            if(!Equals(MatchAction.Content,T("FindQuality")))throw new Exception("Return to single quality search");
+            contest.Clear();
             // Hosted Windows desktops can clamp the native window to the display size.
             // Exercise the real WPF content at explicit client sizes, including the scroll viewer.
             var client=(FrameworkElement)Content;

@@ -20,7 +20,7 @@ Choose a unique output file per job. Check video and audio options before runnin
 
 ## Match quality
 
-Add two or more candidates and choose a score floor. The search encodes trials to find a setting near that score for each candidate.
+For a single clip, enter one sample start time. Choose one preset and a batch quality range such as 20, 35. Click **Add candidate**, set VMAF to 95 and click **Find quality**. The app encodes trial clips and reports the closest tested setting that reaches 95. Add a second candidate to switch to **Compare**.
 
 ## Activity log
 
@@ -131,8 +131,8 @@ Successful full encodes appear in Sample history with total file size. Measureme
 ### Match quality
 
 1. Select an encoder, active preset and FFmpeg build. Use the lower quality field to bound the search, for example 20, 35. Select **Add candidate** in Match quality.
-2. Repeat with a different encoder, preset or build. For an RTX 5080, try libsvtav1 preset 4 and av1_nvenc preset p5 if both are available. Each candidate holds its own settings and build.
-3. Select the desired scoring build last. All candidates use that build for measurement, the same open source and the same displayed clips. Select the metric, enter the absolute minimum and click **Compare**. For VMAF the scoring build needs libvmaf.
+2. Optionally repeat with a different encoder, preset or build. For an RTX 5080, try libsvtav1 preset 4 and av1_nvenc preset p5 if both are available. Each candidate holds its own settings and build.
+3. Select the desired scoring build last. All candidates use that build for measurement, the same open source and the same displayed clips. Select the metric, enter the absolute minimum and click **Find quality** for one candidate or **Compare** for multiple candidates. For VMAF the scoring build needs libvmaf.
 4. The app searches integer quality levels between the lowest and highest batch values. It assumes increasing quality-control numbers reduce scores, which can have exceptions. It reports the closest tested setting at or above the floor on every clip. If no tested setting qualifies, expand the range toward higher quality. A result outside the displayed tolerance is explicitly flagged. Compare minimum, average, combined sample size and combined encode time. Search and scoring times are excluded. Trials remain in sample history. Up to 10 candidates and 12 clips are supported. Disk use can be substantial.
 
 ### Quality graph
