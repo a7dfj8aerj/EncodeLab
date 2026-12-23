@@ -82,6 +82,14 @@ public partial class MainWindow
             MakePlot(PlotButton,args);
         };
         menu.Items.Add(plot);
+        if(row.Full && row.Profile.VideoMode=="Copy"){
+            var audit=new MenuItem{Header=T("CheckDv"),IsEnabled=current==null&&tools!=null};
+            audit.Click+=async (_,_)=>await Work("Reading",async token=>{
+                var count=await DolbyAudit.Check(tools!,row.Source,row.FileName,token,new Progress<string>(Log));
+                MessageBox.Show(this,T("DvSuccess")+" · "+count,Title);
+            });
+            menu.Items.Add(audit);
+        }
         if(row.Full && row.Profile.VideoMode!="SDR"){
             var score=new MenuItem{Header=T("ScoreFull"),IsEnabled=current==null&&tools!=null};
             score.Click+=async (_,_)=>await Work("Scoring",token=>ScoreFull(row,token));

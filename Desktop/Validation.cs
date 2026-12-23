@@ -195,6 +195,11 @@ public partial class MainWindow
             }
             if(SupportedOnly.IsChecked!=true||Results.Columns.Count!=19||
                Results.Columns.Skip(17).Any(c=>c.Visibility!=Visibility.Collapsed))throw new Exception("Default encoder or metadata visibility");
+            var fields=Results.Columns.OrderBy(c=>c.DisplayIndex).Select(c=>c.SortMemberPath).ToList();
+            if(!fields.Skip(fields.IndexOf("Scores.Vmaf")).Take(3).SequenceEqual(new[]{"Scores.Vmaf","Scores.P5","Scores.P1"}))
+                throw new Exception("VMAF column order");
+            if(InfoButton.Content is not Grid icon || icon.Width+InfoButton.Padding.Left+InfoButton.Padding.Right>InfoButton.Width)
+                throw new Exception("Info icon does not fit");
             choices["Profile.Encoder"]=new(){"libsvtav1"};
             choices["Profile.Preset"]=new(){"3"};
             RefreshHistoryView();

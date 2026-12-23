@@ -75,6 +75,10 @@ jobs:
           }
           $version = '${{ steps.version.outputs.version }}'
           Compress-Archive -Path dist\* -DestinationPath "EncodeLab-$version-win-x64${{ matrix.suffix }}.zip"
+      - name: Check HDR Video Compare with FFV1
+        if: matrix.variant == 'Full' && steps.version.outputs.version == '1.1.0'
+        shell: pwsh
+        run: ./Tests/HdrCompare.ps1
       - uses: actions/upload-artifact@v6
         with:
           name: EncodeLab-Windows-${{ matrix.variant }}

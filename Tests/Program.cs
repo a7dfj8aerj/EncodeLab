@@ -7,7 +7,19 @@ static void Check(bool ok,string label) {
 }
 var ct=CancellationToken.None;
 var tool=await Inspect(args.ElementAtOrDefault(0)??"ffmpeg",args.ElementAtOrDefault(1)??"ffprobe",ct);
+if(args.Contains("--compare-fixture")){
+    string path=Path.Combine(args[3],"source.mkv");
+    await Run(tool.FFmpeg,["-v","error","-f","lavfi","-i","testsrc2=size=640x360:duration=4",
+        "-pix_fmt","yuv420p10le","-c:v","libx265","-preset","ultrafast","-x265-params",
+        "colorprim=bt2020:transfer=smpte2084:colormatrix=bt2020nc:range=limited",path],ct);
+    var source=await HdrTags.Probe(tool,path,ct);
+    Check(source.HdrReady,"PQ fixture");
+    await HdrTags.Reference(tool,source,new(1,2),Path.Combine(args[3],"reference.mkv"),ct);
+    await Encode(tool,source,new("libx265","ultrafast",25),new(1,2),Path.Combine(args[3],"sample.mkv"),ct);
+    return;
+}
 if(args.Contains("--ranges")){await Ranges.Run(tool);return;}
+if(args.Contains("--audit")){Check(await DolbyAudit.Check(tool,args[3],args[4],ct,new Progress<string>(Console.WriteLine))>0,"Dolby Vision frame alignment");return;}
 Console.WriteLine(string.Join(" ",tool.Encoders)+" / VMAF "+tool.Vmaf);
 var dir=Directory.CreateTempSubdirectory("EncodeLab-");
 try {
@@ -308,6 +320,15 @@ try {
         await Encode(tool,hdr,new("libx265","ultrafast",25),null,input+".out.mkv",ct);
         await Encode(tool,hdr,new("libx265","ultrafast",25,VideoMode:"Copy"),null,input+".copy.mkv",ct);
         await Encode(tool,hdr,new("libx265","ultrafast",25,VideoMode:"SDR"),null,input+".sdr.mkv",ct);
+        string reference=input+".reference.mkv";
+        await HdrTags.Reference(tool,hdr,new(0,1),reference,ct);
+        async Task<string> RawHash(string path)=>await Run(tool.FFmpeg,["-v","error","-i",path,"-map","0:v:0","-f","hash","-"],ct);
+        Check(await RawHash(input)==await RawHash(reference),"lossless FFV1 HDR reference "+trc);
+        if(trc=="smpte2084" && args.Contains("--hdr-model")){
+            string result=await Run(tool.FFmpeg,["-hide_banner","-i",input+".out.mkv","-i",input,
+                "-filter_complex","[0:v][1:v]libvmaf=model=version=hdr_vmaf_v1.1.8_3d0h","-f","null","-"],ct);
+            Check(result.Contains("VMAF score:"),"native PQ HDR VMAF model "+result.Split("VMAF score:").Last().Trim().Split('\n')[0]);
+        }
         var hdrScore=await Score(tool,hdr,new(0,1),input+".out.mkv",ct);
         Check((!tool.Vmaf||hdrScore.Vmaf>0)&&hdrScore.Ssim>0 && hdrScore.Psnr>0,"HDR metrics "+trc);
         Check(File.Exists(input+".out.mkv"),"verified HDR encode "+trc);

@@ -59,7 +59,8 @@ public static class Engine
             if(!input.Hdr||clip!=null)throw new InvalidDataException("Hdr");
             return [..args,"-c:v","copy","-f","matroska",output];
         }
-        if(profile.VideoMode=="Base")args.InsertRange(args.IndexOf("-i"),["-c:v","hevc"]);
+        if(profile.VideoMode=="Reference" && clip==null)throw new InvalidDataException("Hdr");
+        if(profile.VideoMode=="Base" || profile.VideoMode=="Reference" && HdrTags.CanExtract(input))args.InsertRange(args.IndexOf("-i"),["-c:v","hevc"]);
         args.AddRange(Spec.Arguments(profile));
         args.AddRange(HdrTags.Args(input,profile));
         args.AddRange(["-fps_mode","passthrough","-f","matroska",output]);

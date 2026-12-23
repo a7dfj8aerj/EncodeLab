@@ -2,6 +2,14 @@
 
 Checked items are implemented. Open items track planned work and verification.
 
+## 1.1.0
+
+- [x] Center the tab help icon and prevent clipping.
+- [x] Generate 10-bit FFV1 references for compatible HDR samples.
+- [x] Add an optional Dolby Vision stream-copy frame check and test Profile 8.1 timing.
+- [x] Evaluate native HDR VMAF on PQ fixtures.
+- [x] Change the default Sample history column order to VMAF Mean → VMAF P5 → VMAF P1. Keep each value and filter paired with its percentile.
+
 ## Documentation
 
 - [x] Link the [FFmpeg.party SVT-AV1 guide](https://ffmpeg.party/guides/av1/) from GUIDE.md and the libsvtav1 encoder help. Label the settings as third-party recommendations.
@@ -22,7 +30,7 @@ Checked items are implemented. Open items track planned work and verification.
 
 ### HDR and Dolby Vision
 
-- [ ] Verify Profile 7 handling with real MEL and FEL media, investigate 8.1 RPU alignment and evaluate native HDR perceptual metrics.
+- [ ] Verify Profile 7 handling with real dual-layer MEL and FEL media and check playback on an HDR display.
 
 - [x] Detect Dolby Vision profile, level, layers, HDR10 compatibility and HDR10+ separately. Leave MEL/FEL classification unknown when unverified. Explain unsupported modes and missing metadata.
 - [x] First priority — add an HDR processing selector with original video stream copy and verified HDR10 base-layer encoding for compatible Profile 7 sources. Require explicit confirmation before discarding the enhancement layer and Dolby Vision metadata. Never silently fall back to HDR10.

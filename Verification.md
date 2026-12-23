@@ -1,3 +1,11 @@
+# EncodeLab 1.1.0 verification
+
+The .NET 10 Release build passed with warnings treated as errors. The FFmpeg integration run with `--hdr-model` passed 200 checks. Decoded PQ and HLG FFV1 references matched their sources. The experimental Netflix HDR VMAF model scored 72.219253 on the generated PQ encode. This test does not establish thresholds for movies or HLG and does not change app scoring.
+
+The Profile 8.1 audit passed 259 frames of a remux and rejected a 74-frame truncated copy. With dovi_tool 2.3.4 and MEL/FEL metadata fixtures from quietvoid/dovi_tool, mode 2 conversion retained 259 RPUs and identical decoded base pictures for both generated streams. An additional muxed fixture reported RPUs on only 257 of 259 decoded frames. RPU counts alone cannot confirm alignment. Real dual-layer playback and HDR display accuracy remain open.
+
+The Windows smoke test in Tests/HdrCompare.ps1 generates a PQ pair and checks that Video Compare opens a responsive window. It requires a Windows desktop, RUNNER_TEMP and the .NET 10 SDK.
+
 # EncodeLab 1.0.0 verification
 
 The Windows desktop project cross-compiled in Release configuration with the .NET 10 SDK on Linux. The FFmpeg integration suite reported 197 passing checks with FFmpeg N-130314-g0fdbea2f63 and libvmaf. It covered generated media with multiple audio streams, mid-clip trimming, video payload sizes, history updates, HDR metadata checks, stream copy, SDR tone mapping, PQ and HLG metrics. Profile 7 eligibility used simulated metadata only. Test real Dolby Vision material and monitor concurrent hardware encodes before relying on them for archival work.

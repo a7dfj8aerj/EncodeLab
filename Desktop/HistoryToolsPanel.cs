@@ -46,6 +46,8 @@ public partial class MainWindow
 
     void InitializeHistoryTools()
     {
+        // Keep storage and export indices stable for older lists and width preferences.
+        Results.Columns[7].DisplayIndex=6;
         Results.Columns[16].DisplayIndex=1;
         Results.AddHandler(Mouse.PreviewMouseUpEvent,new MouseButtonEventHandler(SampleReleased),true);
         ColorToggle.IsChecked=prefs.ColorScale;

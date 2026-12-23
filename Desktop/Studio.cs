@@ -26,9 +26,9 @@ public partial class MainWindow
         }
         await Work("Reference",async token=>{
             var log=new Progress<string>(Log);
-            var original=Parse(r.Source,await Run(tools.FFprobe,ProbeArgs(r.Source),token,log));
+            var original=await HdrTags.Probe(tools,r.Source,token,log);
             string reference=Path.Combine(Path.GetTempPath(),"EncodeLab-"+Guid.NewGuid().ToString("N")+".mkv");
-            await Encode(tools,original,new Profile("ffv1","—",0),r.Clip,reference,token,log);
+            await HdrTags.Reference(tools,original,r.Clip,reference,token,log);
             try
             {
                 token.ThrowIfCancellationRequested();

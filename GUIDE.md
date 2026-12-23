@@ -214,3 +214,11 @@ For range probes, append --ranges after ffprobe. Tests require a recent FFmpeg w
 - Start on Windows 10 and 11, switch all three themes and check text contrast, progress, grid, log and dialogs. Reopen to check settings and history.
 - Try a small SDR file with one sample first. Compare two presets and two quality values. Verify recommendation, cancellation, names and manual overrides. Open Video Compare and check the matching segment.
 - Use --benchmark-diagnostics for optional display overhead tests. Details is enabled by default.
+
+### Checking HDR comparisons and Dolby Vision copies
+
+Video Compare uses a lossless 10-bit FFV1 reference for supported PQ and HLG clips. For a compatible Profile 7 base-layer comparison, the temporary reference contains only the HDR base layer. The viewer and display determine how the image is rendered.
+
+After copying a Dolby Vision video stream, right-click its full encode row in Sample history and choose **Check Dolby Vision frame alignment**. Keep both files accessible. FFprobe decodes both video streams, so a full movie can take time. You can cancel the check. A pass means each decoded frame has RPU metadata, the frame counts agree and timestamps relative to the first frame agree within 1.1 ms. Check Activity log for mismatch details. Use an FFprobe build that reports Dolby Vision RPU side data. The check cannot detect a different RPU payload attached to the same timestamp.
+
+Converting Profile 7 to 8.1 can discard enhancement-layer picture information, especially with FEL. Keep the original for archival use. EncodeLab does not perform this conversion automatically.

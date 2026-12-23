@@ -74,8 +74,13 @@ public sealed record HdrTags(string Primaries,string Matrix,string Range,string?
     static Source BaseSource(Source s)=>s with{Tags=new("bt2020","bt2020nc","tv",s.Tags!.Master,s.Tags.Light)};
     const string StripDv="sidedata=mode=delete:type=DOVI_RPU_BUFFER,sidedata=mode=delete:type=DOVI_METADATA";
     public const string Tone="zscale=t=linear:npl=100,format=gbrpf32le,zscale=p=bt709,tonemap=tonemap=mobius:desat=2,zscale=t=bt709:m=bt709:r=limited,format=yuv420p";
+    public static Task Reference(Tools tools,Source source,Clip clip,string file,CancellationToken token,IProgress<string>? log=null)
+        =>Engine.Encode(tools,source,new Profile("ffv1","—",0,VideoMode:source.Hdr?"Reference":"Auto"),clip,file,token,log);
+
     public static void CheckOutput(Source src,Source output,Profile p){
         bool ok=p.VideoMode switch{
+            "Reference"=>output.HdrReady && output.Codec=="ffv1" && src.Transfer==output.Transfer &&
+                src.Tags!.Range==output.Tags!.Range,
             "Copy"=>src.Tags==output.Tags&&src.Transfer==output.Transfer&&src.PixelFormat==output.PixelFormat&&src.Codec==output.Codec,
             "SDR"=>!output.Hdr&&output.Transfer=="bt709"&&output.PixelFormat=="yuv420p"&&output.Tags is {Primaries:"bt709",Matrix:"bt709",Range:"tv"},
             _=>true
@@ -86,6 +91,10 @@ public sealed record HdrTags(string Primaries,string Matrix,string Range,string?
     public static string[] Args(Source src,Profile p)
     {
         if(!src.Hdr)return p.VideoMode=="Auto"?[]:throw new InvalidDataException("Hdr");
+        if(p.VideoMode=="Reference" && p.Encoder=="ffv1" && string.IsNullOrEmpty(p.Extra) &&
+           (src.HdrReady||CanExtract(src)))
+            return ["-vf",StripDv,"-pix_fmt","yuv420p10le","-color_primaries","bt2020","-colorspace","bt2020nc",
+                "-color_trc",src.Transfer,"-color_range",src.Tags!.Range];
         if(p.Encoder!="libx265"||!string.IsNullOrWhiteSpace(p.Extra))throw new InvalidDataException("Hdr");
         if(p.VideoMode=="Base"&&CanExtract(src))return ["-vf",StripDv,..Args(BaseSource(src),p with{VideoMode="Auto"})];
         if(p.VideoMode=="SDR"&&src.HdrReady)return ["-vf",Tone+",sidedata=mode=delete:type=MASTERING_DISPLAY_METADATA,sidedata=mode=delete:type=CONTENT_LIGHT_LEVEL",
